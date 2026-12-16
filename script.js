@@ -2530,6 +2530,7 @@ function renderDeudas() {
           <button class="btn btn-ghost btn-sm" onclick="openSumarDeuda(${realIdx})">Agregar saldo</button>
           <button class="btn btn-ghost btn-sm" onclick="openTablaAmort(${realIdx})">Cuotas</button>
           <button class="btn btn-ghost btn-sm" onclick="openEditDeuda(${realIdx})">Editar</button>
+          <button class="btn btn-ghost btn-sm" onclick="descargarReporteDeudaPDF(${realIdx}, this)">Descargar PDF</button>
           <button class="btn btn-danger btn-sm" onclick="deleteDeuda(${realIdx})">Eliminar</button>
         </div>
 
@@ -2582,6 +2583,456 @@ function toggleDeudaExpand(id) {
 function setDeudasTab(tab) {
   window._deudasTab = tab;
   renderDeudas();
+}
+
+/* ============================================================
+   DEUDAS — Reporte PDF (abonos + préstamos adicionales)
+   Usa jsPDF + AutoTable (cargados bajo demanda) y Poppins embebida.
+   ============================================================ */
+const PDF_LIBS = {
+  jspdf:     'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',
+  autotable: 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js'
+};
+const POPPINS_PESOS = { normal: 'Regular', medium: 'Medium', semibold: 'SemiBold', bold: 'Bold' };
+const POPPINS_FUENTES = [
+  peso => `https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/poppins/Poppins-${peso}.ttf`,
+  peso => `https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-${peso}.ttf`
+];
+const _pdfCache = { libs: null, fuentes: null };
+
+function _cargarScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src; s.async = true;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('No se pudo cargar ' + src));
+    document.head.appendChild(s);
+  });
+}
+
+async function _cargarLibsPDF() {
+  if (window.jspdf?.jsPDF?.API?.autoTable) return;
+  if (!_pdfCache.libs) {
+    _pdfCache.libs = (async () => {
+      if (!window.jspdf?.jsPDF) await _cargarScript(PDF_LIBS.jspdf);
+      if (!window.jspdf.jsPDF.API.autoTable) await _cargarScript(PDF_LIBS.autotable);
+    })().catch(e => { _pdfCache.libs = null; throw e; });
+  }
+  return _pdfCache.libs;
+}
+
+function _bufferABase64(buf) {
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
+async function _descargarFuente(peso) {
+  for (const url of POPPINS_FUENTES) {
+    try {
+      const r = await fetch(url(peso));
+      if (r.ok) return _bufferABase64(await r.arrayBuffer());
+    } catch (_) { /* probar siguiente fuente */ }
+  }
+  throw new Error('Poppins ' + peso);
+}
+
+async function _cargarPoppins() {
+  if (!_pdfCache.fuentes) {
+    _pdfCache.fuentes = Promise.all(
+      Object.entries(POPPINS_PESOS).map(async ([estilo, peso]) => [estilo, peso, await _descargarFuente(peso)])
+    ).catch(() => { _pdfCache.fuentes = null; return null; });
+  }
+  return _pdfCache.fuentes;
+}
+
+function _fechaCortaPDF(ymd) {
+  if (!ymd) return '—';
+  const [y, m, d] = String(ymd).split('-').map(Number);
+  if (!y || !m || !d) return ymd;
+  const meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return `${String(d).padStart(2, '0')} ${meses[m - 1]} ${y}`;
+}
+
+function _fechaLargaPDF(ymd) {
+  if (!ymd) return '—';
+  const [y, m, d] = String(ymd).split('-').map(Number);
+  if (!y || !m || !d) return ymd;
+  return new Date(y, m - 1, d).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function _nombreBilletera(id) {
+  if (!id) return '—';
+  return STATE.db.billeteras?.find(b => b.id === id)?.nombre || '—';
+}
+
+async function descargarReporteDeudaPDF(idx, btn) {
+  const d = STATE.db.deudas[idx];
+  if (!d) return toast('Deuda no encontrada', 'error');
+
+  const textoBtn = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Generando…'; }
+  try {
+    await _cargarLibsPDF();
+    const fuentes = await _cargarPoppins();
+    _construirPDFDeuda(d, fuentes);
+    toast('Reporte PDF descargado', 'success');
+  } catch (e) {
+    console.error(e);
+    toast('No se pudo generar el PDF. Revisa tu conexión e inténtalo de nuevo.', 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = textoBtn; }
+  }
+}
+
+function _construirPDFDeuda(d, fuentes) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+
+  // ── Tipografía ──
+  let F = 'helvetica';
+  const est = { normal: 'normal', medium: 'normal', semibold: 'bold', bold: 'bold' };
+  if (fuentes) {
+    F = 'Poppins';
+    fuentes.forEach(([estilo, peso, b64]) => {
+      doc.addFileToVFS(`Poppins-${peso}.ttf`, b64);
+      doc.addFont(`Poppins-${peso}.ttf`, 'Poppins', estilo);
+      est[estilo] = estilo;
+    });
+  }
+  const font = (estilo = 'normal', size = 9, color = C.text) => {
+    doc.setFont(F, est[estilo]);
+    doc.setFontSize(size);
+    doc.setTextColor(...color);
+  };
+
+  // ── Paleta (misma de la app) ──
+  const C = {
+    dark:   [26, 35, 50],   text:  [26, 35, 50],  muted: [100, 116, 139], light: [148, 163, 184],
+    border: [221, 227, 237], bg:   [244, 246, 249], bg2:  [248, 250, 252], white: [255, 255, 255],
+    accent: [37, 99, 235],  accentL: [219, 234, 254],
+    green:  [5, 150, 105],  greenL:  [209, 250, 229],
+    red:    [220, 38, 38],  redL:    [254, 226, 226],
+    yellow: [217, 119, 6]
+  };
+
+  const W = 210, H = 297, M = 16, CW = W - M * 2;
+
+  // ── Datos ──
+  const pagos       = (d.pagos || []).slice().sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+  const desembolsos = (d.desembolsos || []).slice().sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+  const totalAbonos = pagos.reduce((a, p) => a + Number(p.monto || 0), 0);
+  const totalAdic   = desembolsos.reduce((a, x) => a + Number(x.monto || 0), 0);
+  const total       = Number(d.total || 0);
+  const pagado      = Number(d.pagado || 0);
+  const inicial     = Math.max(0, total - totalAdic);
+  const falta       = Math.max(0, total - pagado);
+  const pct         = total > 0 ? Math.min(100, Math.round(pagado / total * 100)) : 0;
+  const terminada   = falta === 0;
+  const cuotaRef    = (typeof getCuotaMesActual === 'function' && getCuotaMesActual(d)) || d.cuota;
+  const cuotasRest  = d.tablaAmort?.length
+    ? d.tablaAmort.filter(c => !c.pagada).length
+    : (d.cuota ? Math.ceil(falta / d.cuota) : null);
+  const tipoTxt     = d.tipo === 'prestamo' ? 'Préstamo recibido' : d.tipo === 'compra' ? 'Compra a crédito' : 'Deuda';
+  const hoy         = fechaHoy();
+
+  const origenAbono = p => {
+    if (p.autoGastoFijoId) return 'Gasto fijo automático';
+    const g = STATE.db.gastos?.find(x => x.origenAbonoId === p.id);
+    return g?.billeteraId ? _nombreBilletera(g.billeteraId) : '—';
+  };
+
+  // ═════════ ENCABEZADO ═════════
+  doc.setFillColor(...C.dark);
+  doc.rect(0, 0, W, 46, 'F');
+  doc.setFillColor(...C.accent);
+  doc.rect(0, 46, W, 1.2, 'F');
+
+  font('semibold', 7.5, [147, 197, 253]);
+  doc.setCharSpace(0.6);
+  doc.text('REPORTE DE DEUDA', M, 15);
+  doc.setCharSpace(0);
+
+  // Nombre: se reduce el tamaño hasta que quepa en una línea
+  let nombre = d.nombre || 'Deuda', tam = 19;
+  const maxNombre = CW - 52;
+  font('bold', tam, C.white);
+  while (doc.getTextWidth(nombre) > maxNombre && tam > 12) { tam -= 0.5; doc.setFontSize(tam); }
+  while (doc.getTextWidth(nombre) > maxNombre && nombre.length > 4) nombre = nombre.slice(0, -2).trimEnd() + '…';
+  doc.text(nombre, M, 25);
+
+  font('normal', 8.5, C.light);
+  doc.text(`${tipoTxt}  ·  Desde el ${_fechaLargaPDF(d.fecha)}`, M, 33);
+
+  // Estado + fecha de generación (derecha)
+  const estadoTxt = terminada ? 'CANCELADA' : 'PENDIENTE';
+  font('semibold', 7, terminada ? C.green : C.red);
+  const pillW = doc.getTextWidth(estadoTxt) + 8;
+  doc.setFillColor(...(terminada ? C.greenL : C.redL));
+  doc.roundedRect(W - M - pillW, 11, pillW, 6.5, 3.25, 3.25, 'F');
+  doc.text(estadoTxt, W - M - pillW / 2, 15.3, { align: 'center' });
+
+  font('normal', 7.5, C.light);
+  doc.text('Generado el', W - M, 28, { align: 'right' });
+  font('medium', 8.5, C.white);
+  doc.text(_fechaLargaPDF(hoy), W - M, 33, { align: 'right' });
+
+  let y = 58;
+
+  // ═════════ TARJETAS DE RESUMEN ═════════
+  const cards = [
+    { lbl: 'Monto inicial',          val: fmt(inicial),     col: C.text },
+    { lbl: 'Préstamos adicionales',  val: '+' + fmt(totalAdic), col: C.accent },
+    { lbl: 'Total abonado',          val: fmt(pagado),      col: C.green },
+    { lbl: 'Saldo pendiente',        val: fmt(falta),       col: terminada ? C.green : C.red }
+  ];
+  const gap = 4, cardW = (CW - gap * 3) / 4, cardH = 22;
+  cards.forEach((c, i) => {
+    const x = M + i * (cardW + gap);
+    doc.setFillColor(...C.bg);
+    doc.roundedRect(x, y, cardW, cardH, 2.5, 2.5, 'F');
+    doc.setFillColor(...c.col);
+    doc.roundedRect(x, y, 1.4, cardH, 0.7, 0.7, 'F');
+    font('medium', 7, C.muted);
+    doc.text(c.lbl, x + 5, y + 8);
+    font('bold', 12, c.col);
+    doc.text(c.val, x + 5, y + 16.5);
+  });
+  y += cardH + 9;
+
+  // ═════════ BARRA DE PROGRESO ═════════
+  font('semibold', 8.5, C.text);
+  doc.text('Progreso de pago', M, y);
+  font('semibold', 8.5, terminada ? C.green : C.accent);
+  doc.text(`${pct}%`, W - M, y, { align: 'right' });
+  y += 3;
+  doc.setFillColor(...C.border);
+  doc.roundedRect(M, y, CW, 3, 1.5, 1.5, 'F');
+  if (pct > 0) {
+    doc.setFillColor(...(terminada ? C.green : C.accent));
+    doc.roundedRect(M, y, Math.max(3, CW * pct / 100), 3, 1.5, 1.5, 'F');
+  }
+  y += 7;
+  font('normal', 7.5, C.muted);
+  doc.text(`${fmt(pagado)} pagados de ${fmt(total)}`, M, y);
+  y += 10;
+
+  // ═════════ DETALLES ═════════
+  const ultimoAbono = pagos.length ? pagos[pagos.length - 1] : null;
+  const detalles = [
+    ['Total de la deuda', fmt(total)],
+    ['Cuota sugerida',    cuotaRef ? fmt(cuotaRef) : '—'],
+    ['Interés anual',     d.interes ? d.interes + '%' : '—'],
+    ['Próximo pago',      !terminada && d.prox ? _fechaCortaPDF(d.prox) : '—'],
+    ['Cuotas restantes',  cuotasRest != null && !terminada ? String(cuotasRest) : '—'],
+    ['Último abono',      ultimoAbono ? _fechaCortaPDF(ultimoAbono.fecha) : '—']
+  ];
+  const colW = CW / 3, rowH = 13;
+  doc.setDrawColor(...C.border);
+  doc.setLineWidth(0.25);
+  doc.roundedRect(M, y, CW, rowH * 2, 2.5, 2.5, 'S');
+  doc.line(M, y + rowH, M + CW, y + rowH);
+  doc.line(M + colW, y, M + colW, y + rowH * 2);
+  doc.line(M + colW * 2, y, M + colW * 2, y + rowH * 2);
+  detalles.forEach(([lbl, val], i) => {
+    const cx = M + (i % 3) * colW + 5;
+    const cy = y + Math.floor(i / 3) * rowH;
+    font('normal', 6.8, C.muted);
+    doc.text(lbl.toUpperCase(), cx, cy + 5.2);
+    font('semibold', 9, C.text);
+    doc.text(val, cx, cy + 10.2);
+  });
+  y += rowH * 2 + 12;
+
+  // ═════════ Utilidades de secciones / tablas ═════════
+  const tituloSeccion = (titulo, sub, color) => {
+    if (y > H - 50) { doc.addPage(); y = 22; }
+    doc.setFillColor(...color);
+    doc.roundedRect(M, y - 4.2, 1.4, 5.6, 0.7, 0.7, 'F');
+    font('bold', 11.5, C.text);
+    doc.text(titulo, M + 4, y);
+    if (sub) {
+      font('normal', 7.5, C.muted);
+      doc.text(sub, W - M, y, { align: 'right' });
+    }
+    y += 5;
+  };
+
+  const vacio = (msg) => {
+    doc.setFillColor(...C.bg2);
+    doc.roundedRect(M, y, CW, 12, 2, 2, 'F');
+    font('normal', 8, C.light);
+    doc.text(msg, M + CW / 2, y + 7.3, { align: 'center' });
+    y += 22;
+  };
+
+  const tabla = (head, body, foot, colStyles, colorTotal) => {
+    doc.autoTable({
+      startY: y,
+      margin: { left: M, right: M, top: 20, bottom: 20 },
+      rowPageBreak: 'avoid',
+      head: [head], body, foot: foot ? [foot] : undefined,
+      theme: 'plain',
+      showFoot: 'lastPage',
+      styles: {
+        font: F, fontStyle: est.normal, fontSize: 8, textColor: C.text,
+        cellPadding: { top: 2.8, bottom: 2.8, left: 3, right: 3 }, valign: 'middle',
+        lineColor: C.border, overflow: 'linebreak'
+      },
+      headStyles: {
+        font: F, fontStyle: est.semibold, fontSize: 7, textColor: C.muted, fillColor: C.bg,
+        cellPadding: { top: 3, bottom: 3, left: 3, right: 3 }
+      },
+      footStyles: {
+        font: F, fontStyle: est.bold, fontSize: 8.5, textColor: C.text, fillColor: C.bg
+      },
+      alternateRowStyles: { fillColor: C.bg2 },
+      columnStyles: colStyles,
+      didParseCell: (h) => {
+        if (h.section === 'body') h.cell.styles.lineWidth = { bottom: 0.15 };
+        if (h.section !== 'body' && h.column.index === head.length - 1) h.cell.styles.halign = 'right';
+        if (h.section === 'foot' && h.column.index === head.length - 1 && colorTotal) h.cell.styles.textColor = colorTotal;
+      },
+      didDrawPage: () => {}
+    });
+    y = doc.lastAutoTable.finalY + 12;
+  };
+
+  // ═════════ ABONOS ═════════
+  tituloSeccion('Abonos realizados',
+    pagos.length ? `${pagos.length} abono${pagos.length !== 1 ? 's' : ''}  ·  ${fmt(totalAbonos)}` : '', C.green);
+  if (!pagos.length) {
+    vacio('Aún no se han registrado abonos a esta deuda.');
+  } else {
+    tabla(
+      ['N°', 'FECHA', 'DETALLE', 'ORIGEN', 'MONTO'],
+      pagos.map((p, i) => [
+        String(i + 1).padStart(2, '0'),
+        _fechaCortaPDF(p.fecha),
+        p.nota || 'Abono a la deuda',
+        origenAbono(p),
+        fmt(p.monto)
+      ]),
+      [{ content: 'Total abonado', colSpan: 4 }, fmt(totalAbonos)],
+      {
+        0: { cellWidth: 11, textColor: C.light },
+        1: { cellWidth: 26 },
+        3: { cellWidth: 38, textColor: C.muted },
+        4: { cellWidth: 30, halign: 'right', fontStyle: est.semibold, textColor: C.green }
+      },
+      C.green
+    );
+  }
+
+  // ═════════ PRÉSTAMOS ADICIONALES ═════════
+  tituloSeccion('Préstamos adicionales',
+    desembolsos.length ? `${desembolsos.length} registro${desembolsos.length !== 1 ? 's' : ''}  ·  ${fmt(totalAdic)}` : '', C.accent);
+  if (!desembolsos.length) {
+    vacio('No se ha agregado saldo adicional a esta deuda.');
+  } else {
+    tabla(
+      ['N°', 'FECHA', 'MOTIVO', 'TIPO', 'BILLETERA', 'MONTO'],
+      desembolsos.map((x, i) => [
+        String(i + 1).padStart(2, '0'),
+        _fechaCortaPDF(x.fecha),
+        x.desc || '—',
+        x.tipo === 'compra' ? 'Compra a crédito' : 'Préstamo',
+        x.tipo === 'compra' ? '—' : _nombreBilletera(x.billeteraId),
+        '+' + fmt(x.monto)
+      ]),
+      [{ content: 'Total agregado', colSpan: 5 }, '+' + fmt(totalAdic)],
+      {
+        0: { cellWidth: 11, textColor: C.light },
+        1: { cellWidth: 26 },
+        3: { cellWidth: 31, textColor: C.muted },
+        4: { cellWidth: 32, textColor: C.muted },
+        5: { cellWidth: 30, halign: 'right', fontStyle: est.semibold, textColor: C.accent }
+      },
+      C.accent
+    );
+  }
+
+  // ═════════ MOVIMIENTOS CRONOLÓGICOS (saldo corrido) ═════════
+  if (pagos.length || desembolsos.length) {
+    const movs = [
+      ...desembolsos.map(x => ({ fecha: x.fecha || '', orden: 0, tipo: 'Préstamo adicional', det: x.desc || '—', cargo: Number(x.monto || 0), abono: 0 })),
+      ...pagos.map(p => ({ fecha: p.fecha || '', orden: 1, tipo: 'Abono', det: p.nota || '—', cargo: 0, abono: Number(p.monto || 0) }))
+    ].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.orden - b.orden);
+
+    let saldo = inicial;
+    const filas = [[_fechaCortaPDF(d.fecha), 'Saldo inicial', 'Monto original', '', '', fmt(inicial)]];
+    movs.forEach(m => {
+      saldo = Math.max(0, saldo + m.cargo - m.abono);
+      filas.push([
+        _fechaCortaPDF(m.fecha), m.tipo, m.det,
+        m.cargo ? '+' + fmt(m.cargo) : '',
+        m.abono ? '−' + fmt(m.abono) : '',
+        fmt(saldo)
+      ]);
+    });
+
+    tituloSeccion('Historial de movimientos', 'Saldo después de cada movimiento', C.dark);
+    doc.autoTable({
+      startY: y,
+      margin: { left: M, right: M, top: 20, bottom: 20 },
+      rowPageBreak: 'avoid',
+      head: [['FECHA', 'MOVIMIENTO', 'DETALLE', 'CARGO', 'ABONO', 'SALDO']],
+      body: filas,
+      theme: 'plain',
+      styles: {
+        font: F, fontStyle: est.normal, fontSize: 7.8, textColor: C.text,
+        cellPadding: { top: 2.6, bottom: 2.6, left: 3, right: 3 }, valign: 'middle',
+        lineColor: C.border, overflow: 'linebreak'
+      },
+      headStyles: { font: F, fontStyle: est.semibold, fontSize: 7, textColor: C.muted, fillColor: C.bg },
+      alternateRowStyles: { fillColor: C.bg2 },
+      columnStyles: {
+        0: { cellWidth: 24 },
+        1: { cellWidth: 35, fontStyle: est.medium },
+        3: { cellWidth: 25, halign: 'right', textColor: C.accent },
+        4: { cellWidth: 25, halign: 'right', textColor: C.green },
+        5: { cellWidth: 27, halign: 'right', fontStyle: est.semibold }
+      },
+      didParseCell: (h) => {
+        if (h.section === 'head' && h.column.index >= 3) h.cell.styles.halign = 'right';
+        if (h.section !== 'body') return;
+        h.cell.styles.lineWidth = { bottom: 0.15 };
+        if (h.row.index === 0) h.cell.styles.textColor = h.column.index === 5 ? C.text : C.muted;
+        if (h.column.index === 1 && h.row.index > 0) {
+          h.cell.styles.textColor = h.cell.raw === 'Abono' ? C.green : C.accent;
+        }
+      }
+    });
+    y = doc.lastAutoTable.finalY + 6;
+
+    font('normal', 7, C.light);
+    doc.text('Los préstamos adicionales aumentan el saldo; los abonos lo disminuyen.', M, y);
+  }
+
+  // ═════════ PIE DE PÁGINA EN TODAS LAS HOJAS ═════════
+  const totalPag = doc.getNumberOfPages();
+  for (let i = 1; i <= totalPag; i++) {
+    doc.setPage(i);
+    if (i > 1) {
+      // Encabezado compacto en páginas siguientes
+      font('semibold', 8, C.muted);
+      doc.text(`Reporte de deuda  ·  ${d.nombre || ''}`, M, 12);
+      doc.setDrawColor(...C.border); doc.setLineWidth(0.25);
+      doc.line(M, 14.5, W - M, 14.5);
+    }
+    doc.setDrawColor(...C.border); doc.setLineWidth(0.25);
+    doc.line(M, H - 13, W - M, H - 13);
+    font('normal', 7, C.light);
+    doc.text('Finanzas PRO  ·  Reporte generado el ' + _fechaLargaPDF(hoy), M, H - 8.5);
+    doc.text(`Página ${i} de ${totalPag}`, W - M, H - 8.5, { align: 'right' });
+  }
+
+  const slug = (d.nombre || 'deuda').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'deuda';
+  doc.save(`reporte-deuda-${slug}-${hoy}.pdf`);
 }
 
 /* ============================================================
