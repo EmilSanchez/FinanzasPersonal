@@ -8577,7 +8577,7 @@ function renderMovimientos() {
           : (billNombre ? `← ${billNombre}` : '');
         const esNuevo = m.id === window._lastMovId;
         return `<div class="${esNuevo ? 'mov-item-new' : ''}" style="display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--border);border-radius:8px;">
-          <div style="width:38px;height:38px;border-radius:50%;background:${esIng?'var(--green)':'var(--red)'};display:flex;align-items:center;justify-content:center;color:#fff;font-size:1rem;flex-shrink:0;">
+          <div style="width:38px;height:38px;border-radius:50%;background:#f3f4f6;display:flex;align-items:center;justify-content:center;color:${esIng?'var(--green)':'var(--red)'};font-size:1rem;flex-shrink:0;">
             ${esIng?'↓':'↑'}
           </div>
           <div style="flex:1;min-width:0;">

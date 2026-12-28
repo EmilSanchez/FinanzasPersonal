@@ -320,7 +320,7 @@ html, body {
 :root {
   --bg: #eef0f8; --panel: rgba(255,255,255,.6);
   --border: rgba(17,24,39,.08); --muted: #6b7280; --text: #111827;
-  --accent: #5b4cf5; --accent2: #4936e8; --input-bg: rgba(255,255,255,.7);
+  --accent: #111827; --accent2: #4936e8; --input-bg: rgba(255,255,255,.7);
 }
 html, body { background: #eef0f8; }
 body::before {
@@ -361,7 +361,7 @@ body::before {
   box-shadow: 0 4px 12px rgba(43,48,105,.06);
 }
 .num:hover { border-color: rgba(91,76,245,.45) !important; background: #fff !important; }
-.num.ok { background: linear-gradient(150deg, #8c7dff, #5b4cf5 55%, #4936e8) !important; color: #fff !important; border: none !important; box-shadow: 0 10px 24px rgba(91,76,245,.4); }
+.num.ok { background: linear-gradient(150deg, #8c7dff, #111827 55%, #4936e8) !important; color: #fff !important; border: none !important; box-shadow: 0 10px 24px rgba(91,76,245,.4); }
 .dot { border-color: rgba(17,24,39,.2) !important; }
 .dot.on { background: var(--accent) !important; border-color: var(--accent) !important; box-shadow: 0 0 12px rgba(91,76,245,.45) !important; }
 .pin-err { color: #dc2626 !important; }
@@ -369,6 +369,14 @@ body::before {
 @media (max-width: 768px) {
   .body { margin: 0; border-radius: 0; border: none !important; box-shadow: none; background: transparent !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* Paleta sobria */
+:root { --accent: #111827; --accent2: #000; }
+body::before { background: linear-gradient(180deg, #f7f7f8 0%, #efeff1 100%) !important; }
+.hero-title .accent { background: none !important; color: #6b7280 !important; }
+.num.ok { background: #111827 !important; box-shadow: 0 8px 20px rgba(17,24,39,.25) !important; }
+.dot.on { box-shadow: none !important; }
+.user-item:hover, .user-item.selected, .num:hover { border-color: rgba(17,24,39,.3) !important; }
 </style>
 </head>
 <body>
@@ -473,7 +481,7 @@ const SK='fp_session',SM=30*60*1000;
 try{const r=localStorage.getItem(SK);if(r){const s=JSON.parse(r);if(Date.now()-s.ts<SM){window.location.replace('index.html');}}}catch(e){}
 
 let usuarios=[],selected=null,buf='';
-const COLORS=['#5b4cf5','#065f46','#6b46c1','#92400e','#dc2626','#0e7490','#b45309'];
+const COLORS=['#111827','#065f46','#6b46c1','#92400e','#dc2626','#0e7490','#b45309'];
 
 // ── Carga rápida: lista de usuarios guardada en este dispositivo ──
 // Se muestra al instante y luego se actualiza con la nube. Antes había 4
@@ -518,7 +526,7 @@ function renderUsers(){
   const list=document.getElementById('user-list');list.innerHTML='';
   const adminFoto=adminPerfilFoto;
   const items=[
-    {user:null,name:adminPerfilNombre,role:'Administrador',color:'#5b4cf5',foto:adminFoto},
+    {user:null,name:adminPerfilNombre,role:'Administrador',color:'#111827',foto:adminFoto},
     ...usuarios.map((u,i)=>({user:u,name:u.perfilNombre||u.nombre,role:'Usuario',color:COLORS[(i+1)%COLORS.length],foto:u.perfilFoto||''}))
   ];
   items.forEach(({user,name,role,color,foto})=>{
@@ -543,7 +551,7 @@ function transitionScreens(from,to,cb){
 
 window.irAPin=function(){
   const name=selected?selected.name:adminPerfilNombre;
-  const color=selected?selected.color:'#5b4cf5';
+  const color=selected?selected.color:'#111827';
   const foto=selected?selected.foto:adminPerfilFoto;
   const avEl=document.getElementById('pin-av');
   avEl.style.background=foto?'transparent':color;

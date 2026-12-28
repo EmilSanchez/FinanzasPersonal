@@ -529,3 +529,49 @@ input[type="text"], input[type="number"], input[type="password"], textarea { cur
 .modal input, .modal select, .modal textarea { min-width: 0; max-width: 100%; }
 .modal [style*="grid-template-columns"] > * { min-width: 0; }
 .modal input[type="date"], .modal input[type="time"] { width: 100%; }
+
+/* ============================================================
+   PALETA SOBRIA
+   Estilo serio y profesional: blanco, grises y negro. El verde y el
+   rojo se reservan para montos (entra / sale dinero). Sin degradados
+   ni íconos de colores.
+   ============================================================ */
+:root {
+  --accent: #111827; --accent2: #000; --accent-light: #f3f4f6; --sidebar-act: #111827;
+  --green: #15803d; --red: #b91c1c;
+  --bg: #f4f4f5;
+  --glass-shadow: 0 1px 2px rgba(17, 24, 39, .05), 0 4px 16px rgba(17, 24, 39, .04), inset 0 1px 0 rgba(255, 255, 255, .9);
+  --shadow-md: 0 8px 24px rgba(17, 24, 39, .08);
+}
+html { background: #f4f4f5; }
+body::before { background: linear-gradient(180deg, #f7f7f8 0%, #efeff1 100%); }
+.section, .stat-card, .debt-card, .prestamo-card, .bill-card, .pass-card,
+.chart-card, .config-item, .gf-card, .inv-card, .rec-card, .pend-card,
+#bill-total-bar > div:first-child, .gf-resumen, .dash-kpi { background: rgba(255, 255, 255, .85) !important; border-color: rgba(17, 24, 39, .06) !important; }
+input:focus, select:focus, textarea:focus { border-color: rgba(17, 24, 39, .35) !important; box-shadow: 0 0 0 3px rgba(17, 24, 39, .06) !important; }
+
+/* Tarjeta principal: negro sólido, sin brillo */
+.dash-balance-hero { background: #111827; box-shadow: 0 8px 24px rgba(17, 24, 39, .18); }
+.dash-balance-hero::after { display: none; }
+
+/* Botón +: negro, sin anillo punteado */
+.bnav-plus { background: #111827; box-shadow: 0 8px 20px rgba(17, 24, 39, .28); }
+.bnav-plus::before { display: none; }
+.bnav-btn.active::after { background: #111827; }
+
+/* Íconos neutros: gris claro con trazo oscuro */
+.qs-ico, .drawer-item .di-icon, .dk-ico,
+.qs-green .qs-ico, .qs-red .qs-ico, .qs-blue .qs-ico, .qs-violet .qs-ico, .qs-amber .qs-ico, .qs-slate .qs-ico,
+.k-green .dk-ico, .k-red .dk-ico, .k-violet .dk-ico, .k-blue .dk-ico,
+.drawer-item[data-page] .di-icon {
+  background: #f3f4f6 !important; color: #374151 !important;
+  border: 1px solid rgba(17, 24, 39, .06); box-shadow: none !important;
+}
+.drawer-item.active { color: #111827; }
+.drawer-item[data-page="__salir"] .di-icon { color: #b91c1c !important; }
+.k-green .dk-val { color: #15803d; } .k-red .dk-val { color: #b91c1c; }
+.dl-ico.in, .dl-ico.out { background: #f3f4f6; }
+.dl-ico.in { color: #15803d; } .dl-ico.out { color: #b91c1c; }
+#sidebar-avatar { box-shadow: 0 2px 8px rgba(17, 24, 39, .15); }
+.ah-btn-ingreso { background: #fff !important; color: #111827 !important; border: 1px solid rgba(17, 24, 39, .14) !important; box-shadow: none !important; }
+.ah-btn-gasto { background: #111827 !important; color: #fff !important; box-shadow: none !important; }
