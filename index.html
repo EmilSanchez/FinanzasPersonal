@@ -230,6 +230,19 @@
       return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     } catch { return []; }
   };
+  // ¿Alguien más ya usa este PIN? En el login el PIN identifica a la
+  // persona, así que no puede repetirse. exceptoId: 'admin' o id de usuario.
+  window.__FB.pinEnUso = async function(pinHash, exceptoId) {
+    const [usSnap, cfgSnap] = await Promise.all([
+      getDocs(collection(db_firebase, 'usuarios')),
+      getDoc(doc(db_firebase, 'config', 'app'))
+    ]);
+    if (exceptoId !== 'admin') {
+      const adminHash = (cfgSnap.exists() && cfgSnap.data().pin) || localStorage.getItem('fp_pin_hash');
+      if (adminHash === pinHash) return true;
+    }
+    return usSnap.docs.some(d => d.id !== exceptoId && d.data().activo !== false && d.data().pinHash === pinHash);
+  };
   window.__FB.createUsuario = async function(id, nombre, pinHash) {
     await setDoc(doc(db_firebase, 'usuarios', id), { nombre, pinHash, isAdmin: false, creadoEn: Date.now() });
   };
