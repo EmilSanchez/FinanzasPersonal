@@ -1619,8 +1619,7 @@ function renderDashboard() {
   if (kpis) {
     const k = (cls, ico, lbl, val, sub, go) => `
       <button class="dash-kpi ${cls}" onclick="mobileNav('${go}')">
-        <span class="dk-ico">${ico}</span>
-        <span class="dk-lbl">${lbl}</span>
+        <span class="dk-head"><span class="dk-ico">${ico}</span><span class="dk-lbl">${lbl}</span></span>
         <span class="dk-val">${val}</span>
         <span class="dk-sub">${sub}</span>
       </button>`;
