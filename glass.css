@@ -524,3 +524,8 @@ input[type="text"], input[type="number"], input[type="password"], textarea { cur
   border-radius: 22px; box-shadow: var(--glass-shadow); margin-bottom: 10px;
 }
 .mov-tabs-mobile { background: transparent !important; }
+
+/* Formularios en ventanas: los campos nunca se salen del borde */
+.modal input, .modal select, .modal textarea { min-width: 0; max-width: 100%; }
+.modal [style*="grid-template-columns"] > * { min-width: 0; }
+.modal input[type="date"], .modal input[type="time"] { width: 100%; }

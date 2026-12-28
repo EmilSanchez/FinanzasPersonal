@@ -103,6 +103,11 @@ async function loadDb(silent = false) {
 }
 
 async function _sincronizarFirebase(silent = false) {
+  // Sin red en el teléfono: no tiene sentido esperar a Firebase
+  if (!estaConectado() && navigator.onLine === false) {
+    if (!silent) { try { toast('Sin conexión — mostrando datos guardados en este dispositivo', 'info'); } catch(e) {} }
+    return;
+  }
   // Esperar a que Firebase termine de autenticarse (máx. 10 s)
   if (!estaConectado()) {
     await new Promise(resolve => {
@@ -10501,3 +10506,25 @@ window.addEventListener('resize', () => {
 })();
 window.addEventListener('resize', updateMovFABVisibility);
 window.addEventListener('load', () => { updateMovFABVisibility(); updateMovResumenMobile(); poblarMovMesMobile(); });
+/* ============================================================
+   PROTECCIÓN CONTRA DOBLE TOQUE EN BOTONES DE GUARDAR
+   En el celular, con la red lenta, es fácil tocar "Guardar" dos o tres
+   veces y se registraba el movimiento repetido. Se ignoran los toques
+   extra sobre el mismo botón durante 1,2 s.
+   ============================================================ */
+(function () {
+  const ACCION = /^\s*(save|registrar|confirmar|guardar|ejecutar|agregar|descargar|actualizar|deleteAll)/i;
+  document.addEventListener('click', e => {
+    const btn = e.target.closest && e.target.closest('button');
+    if (!btn) return;
+    const oc = btn.getAttribute('onclick') || '';
+    if (!ACCION.test(oc) && btn.id !== 'mpf-confirmar') return;
+    const ahora = Date.now();
+    if (btn._ultimoToque && ahora - btn._ultimoToque < 1200) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      return;
+    }
+    btn._ultimoToque = ahora;
+  }, true);
+})();
