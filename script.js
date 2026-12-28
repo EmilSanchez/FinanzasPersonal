@@ -7945,7 +7945,8 @@ function openModalNuevoIngreso() {
 
   if (montoEl) {
     montoEl.value = '';
-    montoEl.oninput = () => onMiBilleteraChange();
+    // Mantener los puntos de miles mientras se escribe (antes se perdían)
+    montoEl.oninput = () => { fmtMontoInput(montoEl); onMiBilleteraChange(); };
   }
 
   if (sel) {
@@ -8002,6 +8003,7 @@ function openModalNuevoGasto() {
     montoEl.value = '';
     // Recarga el select cada vez que cambia el monto
     montoEl.oninput = () => {
+      fmtMontoInput(montoEl);
       calcularPreview4x1000();
       poblarBilleterasGasto();
       onMgBilleteraChange();
@@ -10108,17 +10110,6 @@ function clearForm(ids) {
 // guardar. (Antes solo un par de modales estaban "protegidos"; ahora aplica
 // a todos por igual.)
 const MODALES_PROTEGIDOS = [];
-
-// Keyboard: Enter on PIN
-document.addEventListener('keydown', e => {
-  if (!document.getElementById('lock-screen').classList.contains('hidden')) return;
-  // nothing special needed outside lock
-});
-document.addEventListener('keydown', e => { // heredado de login.html
-  if (e.key === 'Enter') pinSubmit();
-  else if (e.key === 'Backspace') pinDelete();
-  else if (/^[0-9]$/.test(e.key)) pinPress(e.key);
-});
 
 // Redraw charts on resize
 let resizeTimer;
