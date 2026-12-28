@@ -315,6 +315,68 @@ html, body {
     max-width: 380px;
   }
 }
+
+/* ═════════ LIQUID GLASS (mismo estilo que la app) ═════════ */
+:root {
+  --bg: #eef0f8; --panel: rgba(255,255,255,.6);
+  --border: rgba(17,24,39,.08); --muted: #6b7280; --text: #111827;
+  --accent: #111827; --accent2: #4936e8; --input-bg: rgba(255,255,255,.7);
+}
+html, body { background: #eef0f8; }
+body::before {
+  content: ''; position: fixed; inset: -10vmax; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(38vmax 34vmax at 12% 8%,  rgba(124,108,255,.34), transparent 60%),
+    radial-gradient(34vmax 30vmax at 92% 12%, rgba(56,189,248,.24), transparent 60%),
+    radial-gradient(40vmax 36vmax at 85% 88%, rgba(244,114,182,.2), transparent 60%),
+    radial-gradient(36vmax 32vmax at 8% 92%,  rgba(52,211,153,.18), transparent 60%),
+    linear-gradient(160deg, #f3f4fb 0%, #eceef8 100%);
+}
+.app { position: relative; z-index: 1; background: transparent !important; }
+.hero { background: transparent !important; }
+.hero::before, .hero::after, .hero-grid { display: none !important; }
+.hero-label { color: var(--accent) !important; }
+.hero-label::before { background: var(--accent) !important; }
+.hero-title { color: var(--text) !important; }
+.hero-title .accent { background: linear-gradient(120deg, #4936e8, #8c7dff); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+.hero-desc, .stat-lbl { color: var(--muted) !important; }
+.stat-val { color: var(--accent) !important; }
+.body {
+  background: rgba(255,255,255,.55) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid rgba(255,255,255,.8) !important;
+  box-shadow: 0 20px 60px rgba(43,48,105,.14), inset 0 1px 0 rgba(255,255,255,.9);
+  border-radius: 30px; margin: 20px;
+}
+.login-title { color: var(--text) !important; letter-spacing: -.03em; }
+.user-item {
+  background: rgba(255,255,255,.72) !important; border: 1px solid rgba(17,24,39,.06) !important;
+  border-radius: 18px !important; box-shadow: 0 4px 14px rgba(43,48,105,.06);
+}
+.user-item:hover, .user-item.selected { border-color: rgba(91,76,245,.45) !important; background: #fff !important; }
+.avatar, .pin-av { box-shadow: 0 6px 14px rgba(43,48,105,.18); }
+.num {
+  background: rgba(255,255,255,.72) !important; border: 1px solid rgba(17,24,39,.06) !important;
+  color: var(--text) !important; border-radius: 20px !important;
+  box-shadow: 0 4px 12px rgba(43,48,105,.06);
+}
+.num:hover { border-color: rgba(91,76,245,.45) !important; background: #fff !important; }
+.num.ok { background: linear-gradient(150deg, #8c7dff, #111827 55%, #4936e8) !important; color: #fff !important; border: none !important; box-shadow: 0 10px 24px rgba(91,76,245,.4); }
+.dot { border-color: rgba(17,24,39,.2) !important; }
+.dot.on { background: var(--accent) !important; border-color: var(--accent) !important; box-shadow: 0 0 12px rgba(91,76,245,.45) !important; }
+.pin-err { color: #dc2626 !important; }
+.spin { border-color: rgba(91,76,245,.2) !important; border-top-color: var(--accent) !important; }
+@media (max-width: 768px) {
+  .body { margin: 0; border-radius: 0; border: none !important; box-shadow: none; background: transparent !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* Paleta sobria */
+:root { --accent: #111827; --accent2: #000; }
+body::before { background: linear-gradient(180deg, #f7f7f8 0%, #efeff1 100%) !important; }
+.hero-title .accent { background: none !important; color: #6b7280 !important; }
+.num.ok { background: #111827 !important; box-shadow: 0 8px 20px rgba(17,24,39,.25) !important; }
+.dot.on { box-shadow: none !important; }
+.user-item:hover, .user-item.selected, .num:hover { border-color: rgba(17,24,39,.3) !important; }
 </style>
 </head>
 <body>
@@ -419,23 +481,41 @@ const SK='fp_session',SM=30*60*1000;
 try{const r=localStorage.getItem(SK);if(r){const s=JSON.parse(r);if(Date.now()-s.ts<SM){window.location.replace('index.html');}}}catch(e){}
 
 let usuarios=[],selected=null,buf='';
-const COLORS=['#1a3a5c','#065f46','#6b46c1','#92400e','#dc2626','#0e7490','#b45309'];
+const COLORS=['#111827','#065f46','#6b46c1','#92400e','#dc2626','#0e7490','#b45309'];
 
-try{await signInAnonymously(auth);}catch(e){console.warn(e.message);}
-try{const s=await getDocs(collection(db,'usuarios'));usuarios=s.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.activo!==false);}catch(e){}
-
-// Cargar perfiles
-let adminPerfilNombre='Administrador',adminPerfilFoto='';
+// ── Carga rápida: lista de usuarios guardada en este dispositivo ──
+// Se muestra al instante y luego se actualiza con la nube. Antes había 4
+// esperas de red en fila (y una petición extra por cada usuario) antes de
+// poder ver siquiera la lista.
+const LOGIN_CACHE='fp_login_cache';
+let adminPerfilNombre='Administrador',adminPerfilFoto='',adminPinRemoto=null;
 try{
-  const cfgSnap=await getDoc(doc(db,'config','app'));
-  if(cfgSnap.exists()){const d=cfgSnap.data();if(d.perfilNombre)adminPerfilNombre=d.perfilNombre;if(d.perfilFoto)adminPerfilFoto=d.perfilFoto;}
+  const c=JSON.parse(localStorage.getItem(LOGIN_CACHE)||'null');
+  if(c){usuarios=c.usuarios||[];adminPerfilNombre=c.adminNombre||adminPerfilNombre;adminPerfilFoto=c.adminFoto||'';}
 }catch(e){}
 
-const usuariosConPerfil=await Promise.all(usuarios.map(async u=>{
-  try{const snap=await getDoc(doc(db,'usuarios',u.id));if(snap.exists()){const d=snap.data();return{...u,perfilNombre:d.perfilNombre||'',perfilFoto:d.perfilFoto||''};}}catch(e){}
-  return{...u,perfilNombre:'',perfilFoto:''};
-}));
-usuarios=usuariosConPerfil;
+async function cargarDesdeNube(){
+  try{await signInAnonymously(auth);}catch(e){console.warn(e.message);}
+  const [usSnap,cfgSnap]=await Promise.all([
+    getDocs(collection(db,'usuarios')).catch(()=>null),
+    getDoc(doc(db,'config','app')).catch(()=>null)
+  ]);
+  if(usSnap){
+    usuarios=usSnap.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.activo!==false)
+      .map(u=>({...u,perfilNombre:u.perfilNombre||'',perfilFoto:u.perfilFoto||''}));
+  }
+  if(cfgSnap&&cfgSnap.exists()){
+    const d=cfgSnap.data();
+    if(d.perfilNombre)adminPerfilNombre=d.perfilNombre;
+    if(d.perfilFoto)adminPerfilFoto=d.perfilFoto;
+    if(d.pin&&d.pin.length===64){adminPinRemoto=d.pin;localStorage.setItem('fp_pin_hash',d.pin);}
+  }
+  if(usSnap||cfgSnap){
+    try{localStorage.setItem(LOGIN_CACHE,JSON.stringify({usuarios,adminNombre:adminPerfilNombre,adminFoto:adminPerfilFoto}));}
+    catch(e){/* fotos muy grandes: no pasa nada si no cabe en caché */}
+  }
+}
+const nubeLista=cargarDesdeNube();
 
 function avatarHTML(color,name,foto){
   if(foto)return`<img src="${foto}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
@@ -446,7 +526,7 @@ function renderUsers(){
   const list=document.getElementById('user-list');list.innerHTML='';
   const adminFoto=adminPerfilFoto;
   const items=[
-    {user:null,name:adminPerfilNombre,role:'Administrador',color:'#1a3a5c',foto:adminFoto},
+    {user:null,name:adminPerfilNombre,role:'Administrador',color:'#111827',foto:adminFoto},
     ...usuarios.map((u,i)=>({user:u,name:u.perfilNombre||u.nombre,role:'Usuario',color:COLORS[(i+1)%COLORS.length],foto:u.perfilFoto||''}))
   ];
   items.forEach(({user,name,role,color,foto})=>{
@@ -471,7 +551,7 @@ function transitionScreens(from,to,cb){
 
 window.irAPin=function(){
   const name=selected?selected.name:adminPerfilNombre;
-  const color=selected?selected.color:'#1a3a5c';
+  const color=selected?selected.color:'#111827';
   const foto=selected?selected.foto:adminPerfilFoto;
   const avEl=document.getElementById('pin-av');
   avEl.style.background=foto?'transparent':color;
@@ -515,9 +595,15 @@ window.psubmit=async function(){
     const leg=localStorage.getItem('fp_pin');
     if(leg){localStorage.setItem('fp_pin_hash',await sha256(leg));localStorage.removeItem('fp_pin');}
     if(!localStorage.getItem('fp_pin_hash'))localStorage.setItem('fp_pin_hash',await sha256('1234'));
-    try{const s=await getDoc(doc(db,'config','app'));const r=s.exists()?s.data().pin:null;if(r&&r.length===64)localStorage.setItem('fp_pin_hash',r);}catch(e){}
+    // Esperar a la nube (máx. 4 s) por si el PIN se cambió desde otro dispositivo
+    await Promise.race([nubeLista,new Promise(r=>setTimeout(r,4000))]);
     ch=localStorage.getItem('fp_pin_hash');
-  }else{ch=selUser.pinHash;}
+  }else{
+    await Promise.race([nubeLista,new Promise(r=>setTimeout(r,4000))]);
+    const fresco=usuarios.find(u=>u.id===selUser.id);
+    ch=(fresco||selUser).pinHash;
+    if(fresco)selected.user=fresco;
+  }
   if(eh===ch){
     if(selUser&&selUser.activo===false){
       document.getElementById('verifying').style.display='none';document.getElementById('pad').style.display='grid';
@@ -526,7 +612,8 @@ window.psubmit=async function(){
     }
     const su=selUser?{id:selUser.id,nombre:selUser.nombre,isAdmin:false}:{isAdmin:true};
     localStorage.setItem(SK,JSON.stringify({ts:Date.now(),user:su}));
-    await registrarIngreso(selUser);
+    // Registrar el ingreso sin hacer esperar al usuario más de 1,5 s
+    await Promise.race([registrarIngreso(selUser),new Promise(r=>setTimeout(r,1500))]);
     window.location.replace('index.html');
   }else{
     document.getElementById('verifying').style.display='none';document.getElementById('pad').style.display='grid';
@@ -544,6 +631,7 @@ document.addEventListener('keydown',e=>{
 });
 
 renderUsers();
+nubeLista.then(()=>{ if(document.getElementById('screen-users').classList.contains('active')) renderUsers(); });
 </script>
 </body>
 </html>

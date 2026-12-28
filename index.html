@@ -16,7 +16,18 @@
   @note The style reference appears to be incorrect - use <link> tag instead of <style> for external stylesheets
   @example Correct syntax: <link rel="stylesheet" href="style.css">
 -->
+<!-- Conexiones anticipadas: en móvil ahorran varios viajes de red al abrir la app -->
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="glass.css">
 
 <!-- ═══════════ GUARD DE SESIÓN — redirige a login si no hay sesión válida ═══════════ -->
 <script>
@@ -138,17 +149,20 @@
   // De paso, guarda una "foto" de lo que hay en Firestore ahora mismo
   // (id -> JSON del documento). saveCollection la usa después para saber
   // qué cambió sin tener que volver a leer toda la colección cada vez.
+  // Las 12 colecciones se piden EN PARALELO (antes iban una tras otra, y en
+  // datos móviles cada petición suma su propia espera).
   window.__FB.loadAll = async function() {
     const result = {};
-    window.__FB._lastSynced = {};
-    for (const col of COLLECTIONS) {
+    const synced = {};
+    await Promise.all(COLLECTIONS.map(async col => {
       const snap = await getDocs(userCol(col));
       const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       result[col] = items;
       const mapa = new Map();
       items.forEach(it => mapa.set(it.id, JSON.stringify(it)));
-      window.__FB._lastSynced[col] = mapa;
-    }
+      synced[col] = mapa;
+    }));
+    window.__FB._lastSynced = synced;
     return result;
   };
 
@@ -328,7 +342,7 @@
     <ul class="nav-list">
       <li class="nav-item">
         <button class="nav-btn active" onclick="navigate('dashboard')" data-page="dashboard">
-          <span class="nav-icon svg-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="12" width="4" height="9"/><rect x="10" y="7" width="4" height="14"/><rect x="17" y="3" width="4" height="18"/></svg></span> Dashboard
+          <span class="nav-icon svg-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="12" width="4" height="9"/><rect x="10" y="7" width="4" height="14"/><rect x="17" y="3" width="4" height="18"/></svg></span> Inicio
         </button>
       </li>
       <li class="nav-item">
@@ -406,6 +420,24 @@
   <!-- MAIN -->
   <main class="main">
 
+    <!-- Encabezado de página (título del módulo + acciones rápidas) -->
+    <header class="app-header" id="app-header">
+      <div class="ah-left">
+        <div class="ah-title" id="ah-title">Inicio</div>
+        <div class="ah-sub" id="ah-sub"></div>
+      </div>
+      <div class="ah-actions">
+        <span id="ah-offline" class="ah-offline" style="display:none;" title="Sin conexión: los cambios se guardan en este dispositivo y se subirán al volver internet">Sin conexión</span>
+        <button class="ah-btn ah-btn-ingreso" onclick="openModalIngresoRapido()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg> Ingreso</button>
+        <button class="ah-btn ah-btn-gasto" onclick="openModalGastoRapido()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg> Gasto</button>
+        <button class="ah-icon-btn" onclick="recargarApp()" title="Actualizar datos" aria-label="Actualizar datos"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button>
+        <button class="ah-avatar" id="ah-avatar" onclick="navigate('config');updateBottomNav('config')" title="Mi perfil" aria-label="Mi perfil">
+          <img id="ah-avatar-img" alt="" style="display:none;">
+          <span id="ah-avatar-ini"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        </button>
+      </div>
+    </header>
+
     <!-- ====== DASHBOARD ====== -->
     <div class="page active" id="page-dashboard">
       <p class="page-sub" id="dash-month-label" style="color:var(--muted);font-size:.82rem;margin-bottom:8px;">Cargando...</p>
@@ -419,14 +451,17 @@
         </div>
       </div>
 
+      <!-- Resumen del mes (lo llena renderDashboard) -->
+      <div class="dash-kpis" id="dash-kpis"></div>
+
       <!-- Billeteras widget -->
       <div class="section" id="dash-billeteras-widget" style="display:none;margin-bottom:16px;"></div>
 
       <!-- Últimas transacciones -->
       <div class="section">
         <div class="section-header">
-          <span class="section-title">Últimas transacciones</span>
-          <button class="btn btn-ghost btn-sm" onclick="navigate('reportes')">Ver reportes →</button>
+          <span class="section-title">Últimos movimientos</span>
+          <button class="btn btn-ghost btn-sm" onclick="mobileNav('movimientos')">Ver todos →</button>
         </div>
         <div id="dash-recent"></div>
       </div>
@@ -1028,8 +1063,7 @@
       <!-- Barra de acciones (se oculta en completados) -->
       <div id="gf-actions-bar" class="section" style="overflow:visible;padding:20px 20px 16px;margin-top:16px;">
         <div style="display:flex;align-items:center;gap:10px;">
-          <select class="form-control" style="height:40px;width:auto;min-width:130px;font-weight:600;" id="gf-mes-sel" onchange="renderGastosFijos()"></select>
-          <div style="flex:1;"></div>
+          <select class="form-control" style="height:40px;width:auto;min-width:170px;flex:1;max-width:240px;font-weight:600;" id="gf-mes-sel" aria-label="Mes" onchange="renderGastosFijos()"></select>
           <button id="gf-btn-nuevo" onclick="openModalNuevoGastoFijo()" class="mov-btn-ingreso" style="height:40px;border-radius:8px;padding:0 18px;flex-shrink:0;">
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             Nuevo gasto fijo
@@ -1319,12 +1353,15 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <input type="text" class="form-control" id="pend-input" placeholder="Escribe un pendiente y presiona Enter..."
             onkeydown="if(event.key==='Enter'){agregarPendiente();}" style="flex:1;min-width:180px;height:42px;font-size:.92rem;">
-          <select class="form-control" id="pend-prioridad" title="Prioridad" style="height:42px;width:auto;">
-            <option value="alta">Alta</option>
-            <option value="media" selected>Media</option>
-            <option value="baja">Baja</option>
+          <select class="form-control" id="pend-prioridad" title="Prioridad" aria-label="Prioridad" style="height:42px;width:auto;">
+            <option value="alta">Prioridad alta</option>
+            <option value="media" selected>Prioridad media</option>
+            <option value="baja">Prioridad baja</option>
           </select>
-          <input type="date" class="form-control" id="pend-fecha" title="Fecha límite (opcional)" style="height:42px;width:auto;">
+          <label class="pend-fecha-wrap" title="Fecha límite (opcional)">
+            <span>Para el</span>
+            <input type="date" class="form-control" id="pend-fecha" aria-label="Fecha límite (opcional)" style="height:42px;width:auto;">
+          </label>
           <button onclick="agregarPendiente()" style="height:42px;padding:0 18px;border:none;border-radius:8px;background:#0f2d6b;color:#fff;font-size:.85rem;font-weight:700;cursor:default;display:flex;align-items:center;gap:6px;flex-shrink:0;">
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             Agregar
@@ -1523,23 +1560,39 @@
      BOTTOM NAV (mobile)
      ============================================================ -->
 <div class="bottom-nav" id="bottom-nav">
+  <svg class="bnav-shape" id="bnav-shape" aria-hidden="true"><path id="bnav-shape-path" d=""/></svg>
+  <div class="bnav-glass" id="bnav-glass"></div>
   <div class="bottom-nav-inner">
-    <button class="bnav-btn active" data-page="dashboard" onclick="mobileNav('dashboard')">
-      <span class="bnav-icon svg-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="12" width="4" height="9"/><rect x="10" y="7" width="4" height="14"/><rect x="17" y="3" width="4" height="18"/></svg></span>
-      <span>Inicio</span>
+    <button class="bnav-btn active" data-page="dashboard" onclick="mobileNav('dashboard')" aria-label="Inicio">
+      <span class="bnav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="bnav-label">Inicio</span>
     </button>
-    <button class="bnav-btn" data-page="movimientos" onclick="mobileNav('movimientos')">
-      <span class="bnav-icon svg-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5 12 3"/><polyline points="12 12 20 7.5"/><polyline points="12 12 12 21"/><polyline points="12 12 4 7.5"/></svg></span>
-      <span>Movimientos</span>
+    <button class="bnav-btn" data-page="movimientos" onclick="mobileNav('movimientos')" aria-label="Movimientos">
+      <span class="bnav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13l-3-3"/><path d="M17 17H4l3 3"/></svg></span><span class="bnav-label">Movimientos</span>
     </button>
-    <button class="bnav-btn" data-page="deudas" onclick="mobileNav('deudas')">
-      <span class="bnav-icon svg-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg></span>
-      <span>Deudas</span>
+    <div class="bnav-center">
+      <button class="bnav-plus" id="bnav-plus" onclick="toggleQuickSheet()" aria-label="Registrar algo nuevo"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+    </div>
+    <button class="bnav-btn" data-page="deudas" onclick="mobileNav('deudas')" aria-label="Deudas">
+      <span class="bnav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg></span><span class="bnav-label">Deudas</span>
     </button>
-    <button class="bnav-btn" data-page="__more" onclick="openDrawer()">
-      <span class="bnav-icon svg-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></span>
-      <span>Más</span>
+    <button class="bnav-btn" data-page="__more" onclick="openDrawer()" aria-label="Todos los módulos">
+      <span class="bnav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><span class="bnav-label">Módulos</span>
     </button>
+  </div>
+</div>
+
+<!-- Panel de acciones rápidas (botón +) -->
+<div class="quick-overlay" id="quick-overlay" onclick="closeQuickSheet()"></div>
+<div class="quick-sheet" id="quick-sheet" role="dialog" aria-label="Registrar">
+  <div class="drawer-handle"></div>
+  <div class="qs-title">¿Qué quieres registrar?</div>
+  <div class="qs-grid">
+    <button class="qs-item qs-green" onclick="closeQuickSheet();openModalIngresoRapido()"><span class="qs-ico"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg></span><span class="qs-txt"><b>Ingreso</b><small>Dinero que recibes</small></span></button>
+    <button class="qs-item qs-red" onclick="closeQuickSheet();openModalGastoRapido()"><span class="qs-ico"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></span><span class="qs-txt"><b>Gasto</b><small>Dinero que sale</small></span></button>
+    <button class="qs-item qs-blue" onclick="closeQuickSheet();openModalTransferencia()"><span class="qs-ico"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13l-3-3"/><path d="M17 17H4l3 3"/></svg></span><span class="qs-txt"><b>Transferir</b><small>Entre tus billeteras</small></span></button>
+    <button class="qs-item qs-violet" onclick="closeQuickSheet();mobileNav('deudas')"><span class="qs-ico"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg></span><span class="qs-txt"><b>Abonar deuda</b><small>Elige la deuda</small></span></button>
+    <button class="qs-item qs-amber" onclick="closeQuickSheet();mobileNav('recordatorios');setTimeout(openModalRecordatorio,250)"><span class="qs-ico"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span><span class="qs-txt"><b>Recordatorio</b><small>Para no olvidar un pago</small></span></button>
+    <button class="qs-item qs-slate" onclick="closeQuickSheet();mobileNav('pendientes');setTimeout(()=>document.getElementById('pend-input')?.focus(),250)"><span class="qs-ico"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="8 12 11 15 16 9"/></svg></span><span class="qs-txt"><b>Pendiente</b><small>Una tarea por hacer</small></span></button>
   </div>
 </div>
 
@@ -1549,7 +1602,7 @@
 <!-- More drawer -->
 <div class="bnav-more-drawer" id="bnav-drawer">
   <div class="drawer-handle"></div>
-  <div class="drawer-section-label">Módulos</div>
+  <div class="drawer-section-label">Todos los módulos</div>
   <button class="drawer-item" data-page="movimientos" onclick="mobileNav('movimientos');closeDrawer()">
     <span class="di-icon svg-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5 12 3"/><polyline points="12 12 20 7.5"/><polyline points="12 12 12 21"/><polyline points="12 12 4 7.5"/></svg></span> Movimientos
   </button>
@@ -1583,8 +1636,8 @@
   <button class="drawer-item" data-page="config" onclick="mobileNav('config');closeDrawer()">
     <span class="di-icon svg-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> Configuración
   </button>
-  <button class="drawer-item" onclick="lockApp();closeDrawer()">
-    <span class="di-icon svg-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span> Bloquear app
+  <button class="drawer-item" data-page="__salir" onclick="lockApp();closeDrawer()">
+    <span class="di-icon svg-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span> Salir
   </button>
 </div>
 
