@@ -421,21 +421,39 @@ try{const r=localStorage.getItem(SK);if(r){const s=JSON.parse(r);if(Date.now()-s
 let usuarios=[],selected=null,buf='';
 const COLORS=['#1a3a5c','#065f46','#6b46c1','#92400e','#dc2626','#0e7490','#b45309'];
 
-try{await signInAnonymously(auth);}catch(e){console.warn(e.message);}
-try{const s=await getDocs(collection(db,'usuarios'));usuarios=s.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.activo!==false);}catch(e){}
-
-// Cargar perfiles
-let adminPerfilNombre='Administrador',adminPerfilFoto='';
+// ── Carga rápida: lista de usuarios guardada en este dispositivo ──
+// Se muestra al instante y luego se actualiza con la nube. Antes había 4
+// esperas de red en fila (y una petición extra por cada usuario) antes de
+// poder ver siquiera la lista.
+const LOGIN_CACHE='fp_login_cache';
+let adminPerfilNombre='Administrador',adminPerfilFoto='',adminPinRemoto=null;
 try{
-  const cfgSnap=await getDoc(doc(db,'config','app'));
-  if(cfgSnap.exists()){const d=cfgSnap.data();if(d.perfilNombre)adminPerfilNombre=d.perfilNombre;if(d.perfilFoto)adminPerfilFoto=d.perfilFoto;}
+  const c=JSON.parse(localStorage.getItem(LOGIN_CACHE)||'null');
+  if(c){usuarios=c.usuarios||[];adminPerfilNombre=c.adminNombre||adminPerfilNombre;adminPerfilFoto=c.adminFoto||'';}
 }catch(e){}
 
-const usuariosConPerfil=await Promise.all(usuarios.map(async u=>{
-  try{const snap=await getDoc(doc(db,'usuarios',u.id));if(snap.exists()){const d=snap.data();return{...u,perfilNombre:d.perfilNombre||'',perfilFoto:d.perfilFoto||''};}}catch(e){}
-  return{...u,perfilNombre:'',perfilFoto:''};
-}));
-usuarios=usuariosConPerfil;
+async function cargarDesdeNube(){
+  try{await signInAnonymously(auth);}catch(e){console.warn(e.message);}
+  const [usSnap,cfgSnap]=await Promise.all([
+    getDocs(collection(db,'usuarios')).catch(()=>null),
+    getDoc(doc(db,'config','app')).catch(()=>null)
+  ]);
+  if(usSnap){
+    usuarios=usSnap.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.activo!==false)
+      .map(u=>({...u,perfilNombre:u.perfilNombre||'',perfilFoto:u.perfilFoto||''}));
+  }
+  if(cfgSnap&&cfgSnap.exists()){
+    const d=cfgSnap.data();
+    if(d.perfilNombre)adminPerfilNombre=d.perfilNombre;
+    if(d.perfilFoto)adminPerfilFoto=d.perfilFoto;
+    if(d.pin&&d.pin.length===64){adminPinRemoto=d.pin;localStorage.setItem('fp_pin_hash',d.pin);}
+  }
+  if(usSnap||cfgSnap){
+    try{localStorage.setItem(LOGIN_CACHE,JSON.stringify({usuarios,adminNombre:adminPerfilNombre,adminFoto:adminPerfilFoto}));}
+    catch(e){/* fotos muy grandes: no pasa nada si no cabe en caché */}
+  }
+}
+const nubeLista=cargarDesdeNube();
 
 function avatarHTML(color,name,foto){
   if(foto)return`<img src="${foto}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
@@ -515,9 +533,15 @@ window.psubmit=async function(){
     const leg=localStorage.getItem('fp_pin');
     if(leg){localStorage.setItem('fp_pin_hash',await sha256(leg));localStorage.removeItem('fp_pin');}
     if(!localStorage.getItem('fp_pin_hash'))localStorage.setItem('fp_pin_hash',await sha256('1234'));
-    try{const s=await getDoc(doc(db,'config','app'));const r=s.exists()?s.data().pin:null;if(r&&r.length===64)localStorage.setItem('fp_pin_hash',r);}catch(e){}
+    // Esperar a la nube (máx. 4 s) por si el PIN se cambió desde otro dispositivo
+    await Promise.race([nubeLista,new Promise(r=>setTimeout(r,4000))]);
     ch=localStorage.getItem('fp_pin_hash');
-  }else{ch=selUser.pinHash;}
+  }else{
+    await Promise.race([nubeLista,new Promise(r=>setTimeout(r,4000))]);
+    const fresco=usuarios.find(u=>u.id===selUser.id);
+    ch=(fresco||selUser).pinHash;
+    if(fresco)selected.user=fresco;
+  }
   if(eh===ch){
     if(selUser&&selUser.activo===false){
       document.getElementById('verifying').style.display='none';document.getElementById('pad').style.display='grid';
@@ -526,7 +550,8 @@ window.psubmit=async function(){
     }
     const su=selUser?{id:selUser.id,nombre:selUser.nombre,isAdmin:false}:{isAdmin:true};
     localStorage.setItem(SK,JSON.stringify({ts:Date.now(),user:su}));
-    await registrarIngreso(selUser);
+    // Registrar el ingreso sin hacer esperar al usuario más de 1,5 s
+    await Promise.race([registrarIngreso(selUser),new Promise(r=>setTimeout(r,1500))]);
     window.location.replace('index.html');
   }else{
     document.getElementById('verifying').style.display='none';document.getElementById('pad').style.display='grid';
@@ -544,6 +569,7 @@ document.addEventListener('keydown',e=>{
 });
 
 renderUsers();
+nubeLista.then(()=>{ if(document.getElementById('screen-users').classList.contains('active')) renderUsers(); });
 </script>
 </body>
 </html>

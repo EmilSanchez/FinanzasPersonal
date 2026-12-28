@@ -68,49 +68,72 @@ function loadDbLocal() {
   if (!STATE.db.pendientes)     STATE.db.pendientes     = [];
 }
 
-// ── Cargar datos: espera sincronización real antes de pintar (evita ver datos de otro usuario) ──
-// A prueba de fallos: si la sincronización tarda demasiado (red móvil lenta/intermitente)
-// o lanza un error, NUNCA se queda pegada la pantalla de carga.
+// ── Cargar datos ──
+// Si este dispositivo ya tiene una copia local de los datos de ESTE usuario
+// (la clave de localStorage es por usuario, así que nunca se ven datos de
+// otro), se pinta al instante y la nube se sincroniza en segundo plano.
+// Solo la primera vez (sin copia local) se muestra la pantalla de carga.
+// Antes siempre se esperaba la nube con un mínimo forzado de 3,5 s y las 12
+// colecciones se descargaban una por una: en datos móviles tardaba 6 s o más.
+let _saveEpoch = 0;          // sube cada vez que el usuario guarda algo
+let _syncEnCurso = null;
+function hayCacheLocal() { return !!localStorage.getItem(dbKey()); }
+const PENDING_KEY = () => 'fp_pending_sync_' + dbKey();
+
 async function loadDb(silent = false) {
-  if (!silent) showLoadingOverlay('Cargando datos...');
-  loadDbLocal(); // cache local del usuario actual como respaldo instantáneo
+  loadDbLocal();
+  const conCache = hayCacheLocal();
 
-  const minTime = silent ? 0 : 3500;   // mínimo visible para que los puntitos no parpadeen
-  const maxTime = silent ? 8000 : 12000; // tope duro: nunca esperar más que esto
-  const start = Date.now();
+  if (!silent && conCache) {
+    // Pintar ya con la copia local; sincronizar sin bloquear
+    _syncEnCurso = _sincronizarFirebase(true).catch(err => console.error('Sync en segundo plano:', err));
+    return;
+  }
 
+  if (!silent) showLoadingOverlay('Cargando tus datos...');
   try {
     await Promise.race([
       _sincronizarFirebase(silent),
-      new Promise(resolve => setTimeout(resolve, maxTime)),
+      new Promise(resolve => setTimeout(resolve, silent ? 10000 : 15000)),
     ]);
   } catch (err) {
     console.error('Sincronización interrumpida, continuando con datos locales:', err);
   }
-
-  if (!silent) {
-    const elapsed = Date.now() - start;
-    if (elapsed < minTime) await new Promise(r => setTimeout(r, minTime - elapsed));
-    hideLoadingOverlay();
-  }
+  if (!silent) hideLoadingOverlay();
 }
 
 async function _sincronizarFirebase(silent = false) {
-  // Esperar Firebase máximo 5s
-  if (!window.__FB?.ready) {
+  // Esperar a que Firebase termine de autenticarse (máx. 10 s)
+  if (!estaConectado()) {
     await new Promise(resolve => {
-      const t = setTimeout(resolve, 5000);
+      const t = setTimeout(resolve, 10000);
       window.addEventListener('firebase-auth-ready', () => { clearTimeout(t); resolve(); }, { once: true });
     });
   }
 
   if (!window.__FB?.ready) {
-    if (!silent) { try { toast('Sin conexión — datos locales', 'info'); } catch(e) {} }
+    if (!silent) { try { toast('Sin conexión — mostrando datos guardados en este dispositivo', 'info'); } catch(e) {} }
     return;
   }
 
   try {
+    // Cambios hechos sin conexión en una sesión anterior: se suben primero
+    // para no pisarlos con la copia (más vieja) de la nube.
+    if (localStorage.getItem(PENDING_KEY()) && hayCacheLocal() && STATE.db) {
+      const cols = ['ingresos','gastos','deudas','pass','prestamos','gastosFijos','inversiones','ventasInv','billeteras','transferencias','recordatorios','pendientes'];
+      await Promise.all(cols.map(col => window.__FB.saveCollection(col, STATE.db[col] || [])));
+      localStorage.removeItem(PENDING_KEY());
+      _pendingSync = false;
+      console.log('Cambios sin conexión sincronizados');
+      return;
+    }
+
+    const epochInicio = _saveEpoch;
     const data = await window.__FB.loadAll();
+    // Si el usuario guardó algo mientras descargábamos, su versión local es la
+    // más nueva (ya se subió a la nube): no la reemplazamos con la descarga.
+    if (_saveEpoch !== epochInicio) return;
+
     const dbRemote = {
       ingresos:       data.ingresos       || [],
       gastos:         data.gastos         || [],
@@ -125,16 +148,18 @@ async function _sincronizarFirebase(silent = false) {
       recordatorios:  data.recordatorios  || [],
       pendientes:     data.pendientes     || [],
     };
-    // Solo re-renderizar si hay diferencias
     if (JSON.stringify(STATE.db) !== JSON.stringify(dbRemote)) {
       STATE.db = dbRemote;
       localStorage.setItem(dbKey(), JSON.stringify(dbRemote));
-      renderAll();
-      console.log(' Sincronizado con Firestore');
+      if (typeof renderAll === 'function' && document.readyState !== 'loading') renderAll();
+      console.log('Sincronizado con Firestore');
     }
-    // PIN sync
+    // PIN sync — solo el del administrador vive en fp_pin_hash. (Antes, al
+    // entrar como otro usuario, su PIN se copiaba encima del PIN del admin
+    // en este dispositivo y el admin quedaba sin poder entrar.)
+    const _esAdminPin = !window.__CURRENT_USER || window.__CURRENT_USER.isAdmin;
     try {
-      if (window.__FB.loadPin) {
+      if (_esAdminPin && window.__FB.loadPin) {
         const hashRemoto = await window.__FB.loadPin();
         if (hashRemoto && hashRemoto.length === 64) localStorage.setItem('fp_pin_hash', hashRemoto);
         else if (!hashRemoto && localStorage.getItem('fp_pin_hash')) await window.__FB.savePin(localStorage.getItem('fp_pin_hash')).catch(()=>{});
@@ -184,6 +209,7 @@ async function saveDb(coleccionesEspecificas = null) {
   // Esto se muestra ANTES de tocar la red, así el usuario ve feedback al instante
   // y puede seguir usando la app mientras se guarda en segundo plano.
   showSavingToast();
+  _saveEpoch++;
 
   // Siempre guardar en localStorage primero (respaldo inmediato)
   localStorage.setItem(dbKey(), JSON.stringify(STATE.db));
@@ -196,6 +222,7 @@ async function saveDb(coleccionesEspecificas = null) {
     if (!connected) {
       // Guardar en cola pendiente para sincronizar cuando vuelva la conexión
       _pendingSync = true;
+      localStorage.setItem(PENDING_KEY(), '1');
       showSaveError({ message: 'Sin conexión — datos guardados localmente' });
       resolveSavingToast(true, '⚠️ Guardado localmente (sin conexión)');
       return false;
@@ -210,12 +237,14 @@ async function saveDb(coleccionesEspecificas = null) {
       toSave.map(col => window.__FB.saveCollection(col, STATE.db[col] || []))
     );
     _pendingSync = false;
+    localStorage.removeItem(PENDING_KEY());
     showSaveSuccess();
     resolveSavingToast(true);
     return true;
   } catch (err) {
     console.error('Error guardando en Firebase:', err);
     _pendingSync = true;
+    localStorage.setItem(PENDING_KEY(), '1');
     showSaveError(err);
     resolveSavingToast(false);
     return false;
@@ -288,7 +317,8 @@ window.addEventListener('firebase-auth-ready', async () => {
       const cols = ['ingresos','gastos','deudas','pass','prestamos','gastosFijos','inversiones','ventasInv','billeteras','transferencias','recordatorios','pendientes'];
       await Promise.all(cols.map(col => window.__FB.saveCollection(col, STATE.db[col] || [])));
       _pendingSync = false;
-      toast(' Datos sincronizados correctamente', 'success');
+      localStorage.removeItem(PENDING_KEY());
+      toast('Datos sincronizados correctamente', 'success');
     } catch(e) {
       console.error('Error en sync pendiente:', e);
     }
@@ -1353,6 +1383,7 @@ function populateCatFilters() {
    RENDER ALL
    ============================================================ */
 function renderAll() {
+  if (!STATE.db) return;
   // Estos son baratos (solo llenan <select>) y varias páginas/modales los
   // necesitan aunque no sean la página activa, así que siempre corren.
   populateMonthFilters();
@@ -8308,6 +8339,7 @@ function ensureMovFabPadding() {
 // ══════════════════════════════════════════════════════
 
 function renderMovimientos() {
+  if (!STATE.db) return;
   // En móvil: si no hay filtro de fechas activo, aplicar el mes actual por defecto
   const esMob = window.innerWidth <= 768;
   if (esMob) {

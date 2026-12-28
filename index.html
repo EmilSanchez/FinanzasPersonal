@@ -16,6 +16,16 @@
   @note The style reference appears to be incorrect - use <link> tag instead of <style> for external stylesheets
   @example Correct syntax: <link rel="stylesheet" href="style.css">
 -->
+<!-- Conexiones anticipadas: en móvil ahorran varios viajes de red al abrir la app -->
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 
 <!-- ═══════════ GUARD DE SESIÓN — redirige a login si no hay sesión válida ═══════════ -->
@@ -138,17 +148,20 @@
   // De paso, guarda una "foto" de lo que hay en Firestore ahora mismo
   // (id -> JSON del documento). saveCollection la usa después para saber
   // qué cambió sin tener que volver a leer toda la colección cada vez.
+  // Las 12 colecciones se piden EN PARALELO (antes iban una tras otra, y en
+  // datos móviles cada petición suma su propia espera).
   window.__FB.loadAll = async function() {
     const result = {};
-    window.__FB._lastSynced = {};
-    for (const col of COLLECTIONS) {
+    const synced = {};
+    await Promise.all(COLLECTIONS.map(async col => {
       const snap = await getDocs(userCol(col));
       const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       result[col] = items;
       const mapa = new Map();
       items.forEach(it => mapa.set(it.id, JSON.stringify(it)));
-      window.__FB._lastSynced[col] = mapa;
-    }
+      synced[col] = mapa;
+    }));
+    window.__FB._lastSynced = synced;
     return result;
   };
 
