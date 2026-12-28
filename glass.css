@@ -703,3 +703,95 @@ input:focus, select:focus, textarea:focus { border-color: rgba(17, 24, 39, .35) 
   .invc-venta { flex-shrink: 0; height: 34px; padding: 0 14px; border-radius: 999px; border: none; background: #111827; color: #fff; font: 600 .78rem var(--font-body); }
 
 }
+
+/* ============================================================
+   ANIMACIONES
+   Suaves y fluidas. Solo se anima opacidad y desplazamiento
+   (transform), que el navegador dibuja sin esfuerzo, para que no
+   vuelva la lentitud en PC ni en teléfonos sencillos.
+   ============================================================ */
+:root {
+  --ease-out: cubic-bezier(.22, 1, .36, 1);   /* sale rápido y frena suave */
+  --ease-in:  cubic-bezier(.4, 0, 1, 1);
+  --transition: .22s var(--ease-out);
+}
+
+/* ── Cambio de módulo: los bloques entran escalonados ── */
+.page.page-enter { animation: none !important; }
+.page.page-enter > *,
+.page.page-enter .dash-kpis > *,
+.page.page-enter .stats-grid > *,
+.page.page-enter #deudas-lista > *,
+.page.page-enter .inv-cards > * {
+  animation: aniEntra .42s var(--ease-out) both;
+}
+.page.page-enter > *:nth-child(2) { animation-delay: .04s; }
+.page.page-enter > *:nth-child(3) { animation-delay: .08s; }
+.page.page-enter > *:nth-child(4) { animation-delay: .12s; }
+.page.page-enter > *:nth-child(5) { animation-delay: .16s; }
+.page.page-enter > *:nth-child(n+6) { animation-delay: .2s; }
+.page.page-enter .dash-kpis > *:nth-child(2), .page.page-enter .stats-grid > *:nth-child(2),
+.page.page-enter #deudas-lista > *:nth-child(2), .page.page-enter .inv-cards > *:nth-child(2) { animation-delay: .1s; }
+.page.page-enter .dash-kpis > *:nth-child(3), .page.page-enter .stats-grid > *:nth-child(3),
+.page.page-enter #deudas-lista > *:nth-child(3), .page.page-enter .inv-cards > *:nth-child(3) { animation-delay: .14s; }
+.page.page-enter .dash-kpis > *:nth-child(n+4), .page.page-enter .stats-grid > *:nth-child(n+4),
+.page.page-enter #deudas-lista > *:nth-child(n+4), .page.page-enter .inv-cards > *:nth-child(n+4) { animation-delay: .18s; }
+@keyframes aniEntra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* Título del encabezado al cambiar de módulo */
+#ah-title.ah-anim, #ah-title.ah-anim + #ah-sub { animation: aniTitulo .38s var(--ease-out) both; }
+#ah-title.ah-anim + #ah-sub { animation-delay: .05s; }
+@keyframes aniTitulo { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+
+/* ── Ventanas (modales): fondo que se funde y ventana que aparece ── */
+.modal-overlay, #modal-inv-form-overlay { transition: opacity .26s var(--ease-out) !important; }
+.modal, #modal-inv-form-overlay .modal {
+  transform: translateY(16px) scale(.97) !important; opacity: 0;
+  transition: transform .34s var(--ease-out), opacity .26s var(--ease-out) !important;
+  will-change: transform;
+}
+.modal-overlay.open .modal, #modal-inv-form-overlay.open .modal { transform: none !important; opacity: 1; }
+@media (max-width: 768px) {
+  /* En el celular la ventana sube desde abajo como una hoja */
+  .modal, #modal-inv-form-overlay .modal { transform: translateY(100%) !important; opacity: 1; transition: transform .38s var(--ease-out) !important; }
+  .modal-overlay:not(.open) .modal, #modal-inv-form-overlay:not(.open) .modal { transition-duration: .26s !important; transition-timing-function: var(--ease-in) !important; }
+}
+
+/* Panel + y cuadrícula de módulos: los botones entran escalonados */
+.quick-sheet.open .qs-item, .bnav-more-drawer.open .drawer-item { animation: aniEntraCorto .34s var(--ease-out) both; }
+.quick-sheet.open .qs-item:nth-child(2), .bnav-more-drawer.open .drawer-item:nth-child(4) { animation-delay: .03s; }
+.quick-sheet.open .qs-item:nth-child(3), .bnav-more-drawer.open .drawer-item:nth-child(5) { animation-delay: .06s; }
+.quick-sheet.open .qs-item:nth-child(4), .bnav-more-drawer.open .drawer-item:nth-child(6) { animation-delay: .09s; }
+.quick-sheet.open .qs-item:nth-child(5), .bnav-more-drawer.open .drawer-item:nth-child(n+7) { animation-delay: .12s; }
+.quick-sheet.open .qs-item:nth-child(6) { animation-delay: .15s; }
+@keyframes aniEntraCorto { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* ── Respuesta al tocar y al pasar el mouse ── */
+button:not(.bnav-plus):not(:disabled), .qs-item, .drawer-item, .dash-kpi, .invc {
+  transition: transform .16s var(--ease-out), background-color .2s ease, box-shadow .25s var(--ease-out), color .2s ease, border-color .2s ease;
+}
+button:not(.bnav-plus):not(:disabled):active { transform: scale(.96); }
+@media (hover: hover) {
+  .dash-kpi:hover, .invc:hover, .bill-card:hover, .debt-card:hover, .prestamo-card:hover, .stat-card:hover {
+    transform: translateY(-2px); box-shadow: 0 10px 28px rgba(17, 24, 39, .08) !important;
+  }
+  .bill-card, .debt-card, .prestamo-card, .stat-card { transition: transform .22s var(--ease-out), box-shadow .25s var(--ease-out); }
+  .nav-btn { transition: background-color .2s ease, color .2s ease, padding-left .2s var(--ease-out); }
+  .nav-btn:not(.active):hover { padding-left: 18px; }
+}
+/* Botón activo de la barra inferior: el punto aparece con un pequeño rebote */
+.bnav-btn.active::after { transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+.bnav-btn .bnav-icon { transition: transform .2s var(--ease-out); }
+.bnav-btn:active .bnav-icon { transform: scale(.88); }
+
+/* Avisos (toasts) entran deslizando */
+.toast { animation: aniToast .38s var(--ease-out) both; }
+@keyframes aniToast { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* Campos: el borde y el halo cambian suave al enfocar */
+.form-control, input, select, textarea { transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease; }
+
+/* Accesibilidad: si el sistema pide menos movimiento, se apagan */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+}

@@ -1195,7 +1195,9 @@ function navigate(page, param=null) {
     // Forzar reflow para que la animación se dispare siempre
     void pageEl.offsetWidth;
     pageEl.classList.add('page-enter');
-    pageEl.addEventListener('animationend', () => pageEl.classList.remove('page-enter'), { once: true });
+    // Los bloques de la página entran escalonados; se limpia al terminar todos
+    clearTimeout(pageEl._enterT);
+    pageEl._enterT = setTimeout(() => pageEl.classList.remove('page-enter'), 900);
   }
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   const basePage = page.split('-')[0];
@@ -2719,8 +2721,26 @@ function toggleDeudaExpand(id) {
   const icon = document.getElementById(id + '-icon');
   if (!el) return;
   const open = el.style.display !== 'none';
-  el.style.display = open ? 'none' : 'block';
-  if (icon) icon.style.transform = open ? '' : 'rotate(180deg)';
+  if (icon) { icon.style.transition = 'transform .28s cubic-bezier(.22,1,.36,1)'; icon.style.transform = open ? '' : 'rotate(180deg)'; }
+  animarDesplegable(el, !open);
+}
+
+// Abre o cierra un bloque deslizando su altura (suave, sin saltos)
+function animarDesplegable(el, abrir) {
+  const reducir = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (el._anim) { el._anim.cancel(); el._anim = null; }
+  if (reducir || !el.animate) { el.style.display = abrir ? 'block' : 'none'; return; }
+  el.style.overflow = 'hidden';
+  if (abrir) {
+    el.style.display = 'block';
+    const h = el.scrollHeight;
+    el._anim = el.animate([{ height: '0px', opacity: 0 }, { height: h + 'px', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)' });
+    el._anim.onfinish = () => { el.style.overflow = ''; el._anim = null; };
+  } else {
+    const h = el.scrollHeight;
+    el._anim = el.animate([{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.4,0,1,1)' });
+    el._anim.onfinish = () => { el.style.display = 'none'; el.style.overflow = ''; el._anim = null; };
+  }
 }
 
 function setDeudasTab(tab) {
@@ -5246,7 +5266,7 @@ function closeInvModal() {
   o.classList.remove('open');
   // Esperar a que termine el fundido de salida antes de ocultar y vaciar,
   // para que el cierre también se vea suave (no un corte seco).
-  setTimeout(() => { o.style.display='none'; o.innerHTML=''; }, 200);
+  setTimeout(() => { if (!o.classList.contains('open')) { o.style.display='none'; o.innerHTML=''; } }, 300);
 }
 
 function setModoPrecioInv(modo) {
@@ -10612,3 +10632,43 @@ function etiquetarTablas(root) {
 
 // Al girar el teléfono o cambiar el tamaño, el gráfico de Reportes se ajusta al nuevo ancho
 window.addEventListener('resize', (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => { if (STATE.currentPage === 'reportes' && typeof renderReportes === 'function') renderReportes(); }, 250); }; })());
+
+
+/* ============================================================
+   ANIMACIONES: cifras que cuentan hasta su valor y título que cambia suave
+   ============================================================ */
+function animarCifra(el, ms = 650) {
+  if (!el || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const final = el.textContent;
+  const m = final.match(/^([^\d-]*)(-?)([\d.]+)(.*)$/);
+  if (!m) return;
+  const objetivo = Number(m[3].replace(/\./g, ''));
+  if (!objetivo || objetivo < 10) return;
+  const t0 = performance.now();
+  cancelAnimationFrame(el._cifraRaf); el._cifraEscrito = undefined;
+  const paso = now => {
+    const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+    // Si otro código re-pintó la cifra mientras contaba, se respeta el valor nuevo
+    if (el._cifraEscrito !== undefined && el.textContent !== el._cifraEscrito) { el._cifraEscrito = undefined; return; }
+    el.textContent = k < 1 ? m[1] + m[2] + Math.round(objetivo * e).toLocaleString('es-CO') + m[4] : final;
+    el._cifraEscrito = el.textContent;
+    if (k < 1) el._cifraRaf = requestAnimationFrame(paso); else el._cifraEscrito = undefined;
+  };
+  el._cifraRaf = requestAnimationFrame(paso);
+}
+(function () {
+  const navOrig = window.navigate;
+  if (typeof navOrig !== 'function') return;
+  window.navigate = function (page, param) {
+    const r = navOrig.apply(this, arguments);
+    const tit = document.getElementById('ah-title');
+    if (tit) { tit.classList.remove('ah-anim'); void tit.offsetWidth; tit.classList.add('ah-anim'); }
+    if (page === 'dashboard') {
+      requestAnimationFrame(() => {
+        animarCifra(document.getElementById('d-balance'));
+        document.querySelectorAll('#dash-kpis .dk-val').forEach(el => animarCifra(el));
+      });
+    }
+    return r;
+  };
+})();
