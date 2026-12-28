@@ -4797,32 +4797,31 @@ function renderInversiones() {
         : `<div style="width:36px;height:36px;border-radius:8px;background:var(--bg2);border:1px solid var(--border);color:var(--muted);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;flex-shrink:0;">${letra}</div>`;
       const ganColor = p.ganancia>=0?'var(--green)':'var(--red)';
 
+      const sub = [p.sku, p.tipo, p.plataforma].filter(Boolean).join(' · ');
       return `
-      <tr${inactiva?' class="inv-fila-inactiva"':''}>
+      <tr${inactiva?' class="inv-fila-inactiva"':''} onclick="if(!event.target.closest('button,.inv-dropdown'))openDetalleInv('${p.id}')" style="cursor:pointer;">
         <td>
-          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <div style="display:flex;align-items:center;gap:12px;min-width:0;">
             ${avatar}
             <div style="min-width:0;">
-              <div style="font-weight:600;font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px;">${p.nombre}</div>
-              ${p.descripcion ? `<div style="font-size:.72rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px;">${p.descripcion}</div>` : ''}
+              <div class="invt-nombre">${p.nombre}</div>
+              ${sub ? `<div class="invt-sub">${sub}</div>` : ''}
             </div>
           </div>
         </td>
-        <td style="color:var(--muted);font-size:.78rem;white-space:nowrap;">${p.sku||'—'}</td>
         <td>
-          <span style="display:inline-flex;align-items:center;gap:6px;font-size:.82rem;color:var(--text);white-space:nowrap;">
-            <span style="width:7px;height:7px;border-radius:50%;background:${estado.color};flex-shrink:0;"></span>${estado.label}
-          </span>
+          <span class="invt-estado"><i style="background:${estado.color};"></i>${estado.label}</span>
         </td>
-        <td style="font-weight:600;font-size:.85rem;white-space:nowrap;">${fmtCOP(p.inversionTotal)}</td>
-        <td style="color:var(--green);font-weight:600;font-size:.85rem;white-space:nowrap;">${fmtCOP(p.totalRecuperado)}</td>
-        <td style="color:${ganColor};font-weight:600;font-size:.85rem;white-space:nowrap;">${p.ganancia>=0?'+':''}${fmtCOP(p.ganancia)}</td>
-        <td><span style="display:inline-block;min-width:26px;text-align:center;padding:2px 9px;border-radius:6px;background:#fef3c7;color:#92400e;font-size:.78rem;font-weight:600;">${fmtNum(p.stockActual)}</span></td>
-        <td>${p.unidadesPendientesLlegar>0
-          ? `<span title="Unidades que faltan por llegar a bodega" style="display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:6px;background:#f5f3ff;color:#6d28d9;font-size:.78rem;font-weight:600;white-space:nowrap;"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>${fmtNum(p.unidadesPendientesLlegar)}</span>`
-          : `<span style="color:var(--muted);font-size:.8rem;">—</span>`}</td>
-        <td><span style="display:inline-block;min-width:26px;text-align:center;padding:2px 9px;border-radius:6px;background:#eff6ff;color:#2563eb;font-size:.78rem;font-weight:600;">${fmtNum(p.unidadesVendidas)}</span></td>
-        <td><span style="display:inline-block;padding:2px 10px;border-radius:6px;background:${tipoColor.bg};color:${tipoColor.color};font-size:.76rem;font-weight:600;white-space:nowrap;">${p.tipo||'—'}</span></td>
+        <td class="num invt-monto">${fmtCOP(p.inversionTotal)}</td>
+        <td class="num invt-monto">${fmtCOP(p.totalRecuperado)}</td>
+        <td class="num invt-monto" style="color:${ganColor};">${p.ganancia>=0?'+':''}${fmtCOP(p.ganancia)}</td>
+        <td>
+          <div class="invt-inv">
+            <span><b>${fmtNum(p.stockActual)}</b> en bodega</span>
+            ${p.unidadesPendientesLlegar>0 ? `<span><b>${fmtNum(p.unidadesPendientesLlegar)}</b> en camino</span>` : ''}
+            <span><b>${fmtNum(p.unidadesVendidas)}</b> vendidas</span>
+          </div>
+        </td>
         <td>
           <div class="actions" style="justify-content:flex-end;position:relative;">
             <button onclick="openDetalleInv('${p.id}')" title="Ver detalle" style="width:28px;height:28px;border:none;background:none;cursor:default;color:var(--muted);display:flex;align-items:center;justify-content:center;border-radius:6px;" onmouseover="this.style.color='var(--accent)';this.style.background='var(--bg2)'" onmouseout="this.style.color='var(--muted)';this.style.background='none'">
