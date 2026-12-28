@@ -415,36 +415,10 @@ body::before { background: linear-gradient(180deg, #f7f7f8 0%, #efeff1 100%) !im
   <!-- Panel derecho: Login -->
   <div class="body">
 
-    <!-- Pantalla 1: Selección de perfil -->
-    <div class="screen active" id="screen-users">
+    <!-- Ingreso con el código personal -->
+    <div class="screen active" id="screen-pin">
       <div class="login-title">Iniciar sesión</div>
-      <div class="login-sub">Selecciona tu perfil para continuar</div>
-      <div class="sec-label">Perfiles</div>
-      <div class="user-list" id="user-list">
-        <div class="login-dots-wrap"><span class="login-dot"></span><span class="login-dot"></span><span class="login-dot"></span></div>
-      </div>
-      <div class="login-footer">
-        <div class="footer-dot"></div>
-        <span class="footer-text">Sesión segura · Firebase</span>
-        <span class="footer-text">Finanzas PRO</span>
-      </div>
-    </div>
-
-    <!-- Pantalla 2: PIN -->
-    <div class="screen" id="screen-pin">
-      <button class="back-link" onclick="volverUsuarios()">
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-        Cambiar perfil
-      </button>
-      <div class="login-title">Ingresa tu PIN</div>
-      <div class="login-sub" id="pin-user-sub">Verificando identidad</div>
-      <div class="pin-who">
-        <div class="pin-av" id="pin-av"></div>
-        <div>
-          <div class="pin-name" id="pin-nm"></div>
-          <div class="pin-hint">PIN de 4 dígitos</div>
-        </div>
-      </div>
+      <div class="login-sub" id="pin-user-sub">Ingresa tu código personal de 4 dígitos</div>
       <div class="dots">
         <div class="dot" id="d0"></div><div class="dot" id="d1"></div>
         <div class="dot" id="d2"></div><div class="dot" id="d3"></div>
@@ -480,8 +454,7 @@ async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEn
 const SK='fp_session',SM=30*60*1000;
 try{const r=localStorage.getItem(SK);if(r){const s=JSON.parse(r);if(Date.now()-s.ts<SM){window.location.replace('index.html');}}}catch(e){}
 
-let usuarios=[],selected=null,buf='';
-const COLORS=['#111827','#065f46','#6b46c1','#92400e','#dc2626','#0e7490','#b45309'];
+let usuarios=[],buf='';
 
 // ── Carga rápida: lista de usuarios guardada en este dispositivo ──
 // Se muestra al instante y luego se actualiza con la nube. Antes había 4
@@ -517,56 +490,6 @@ async function cargarDesdeNube(){
 }
 const nubeLista=cargarDesdeNube();
 
-function avatarHTML(color,name,foto){
-  if(foto)return`<img src="${foto}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
-  return`<span>${name[0].toUpperCase()}</span>`;
-}
-
-function renderUsers(){
-  const list=document.getElementById('user-list');list.innerHTML='';
-  const adminFoto=adminPerfilFoto;
-  const items=[
-    {user:null,name:adminPerfilNombre,role:'Administrador',color:'#111827',foto:adminFoto},
-    ...usuarios.map((u,i)=>({user:u,name:u.perfilNombre||u.nombre,role:'Usuario',color:COLORS[(i+1)%COLORS.length],foto:u.perfilFoto||''}))
-  ];
-  items.forEach(({user,name,role,color,foto})=>{
-    const btn=document.createElement('button');
-    btn.className='user-item';
-    btn.innerHTML=`<div class="avatar" style="background:${foto?'transparent':color};">${avatarHTML(color,name,foto)}</div><div><div class="user-name">${name}</div><div class="user-role">${role}</div></div>`;
-    btn.onclick=()=>{
-      document.querySelectorAll('.user-item').forEach(b=>b.classList.remove('selected'));
-      btn.classList.add('selected');
-      selected={user,name,color,foto};
-      setTimeout(irAPin,120);
-    };
-    list.appendChild(btn);
-  });
-}
-
-function transitionScreens(from,to,cb){
-  const fromEl=document.getElementById(from),toEl=document.getElementById(to);
-  fromEl.classList.add('exit');
-  setTimeout(()=>{fromEl.classList.remove('active','exit');toEl.classList.add('active');if(cb)cb();},200);
-}
-
-window.irAPin=function(){
-  const name=selected?selected.name:adminPerfilNombre;
-  const color=selected?selected.color:'#111827';
-  const foto=selected?selected.foto:adminPerfilFoto;
-  const avEl=document.getElementById('pin-av');
-  avEl.style.background=foto?'transparent':color;
-  avEl.innerHTML=foto?`<img src="${foto}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`:`<span>${name[0].toUpperCase()}</span>`;
-  document.getElementById('pin-nm').textContent=name;
-  document.getElementById('pin-user-sub').textContent=`Hola, ${name.split(' ')[0]}`;
-  buf='';updateDots();
-  transitionScreens('screen-users','screen-pin');
-};
-
-window.volverUsuarios=function(){
-  buf='';document.getElementById('pin-err').textContent='';
-  transitionScreens('screen-pin','screen-users');
-};
-
 window.pp=function(d){if(buf.length>=4)return;buf+=d;updateDots();if(buf.length===4)setTimeout(psubmit,180);};
 window.pd=function(){buf=buf.slice(0,-1);updateDots();};
 function updateDots(){for(let i=0;i<4;i++)document.getElementById('d'+i).classList.toggle('on',i<buf.length);}
@@ -584,43 +507,58 @@ async function registrarIngreso(selUser){
   }catch(e){ console.warn('No se pudo registrar el ingreso:', e.message); }
 }
 
+// ── Identificar a la persona por su código ──
+// No se muestra quién más usa la app: cada uno escribe su código y el
+// sistema sabe quién es. Primero se compara con lo guardado en el
+// dispositivo (rápido) y, si no coincide, con la nube por si cambió.
+async function hashAdmin(){
+  const leg=localStorage.getItem('fp_pin');
+  if(leg){localStorage.setItem('fp_pin_hash',await sha256(leg));localStorage.removeItem('fp_pin');}
+  if(!localStorage.getItem('fp_pin_hash'))localStorage.setItem('fp_pin_hash',await sha256('1234'));
+  return localStorage.getItem('fp_pin_hash');
+}
+async function buscarPorCodigo(eh){
+  if(eh===await hashAdmin())return{admin:true};
+  const u=usuarios.find(x=>x.pinHash===eh);
+  return u?{user:u}:null;
+}
+
+// Tras 5 códigos incorrectos se espera 30 s antes de volver a intentar.
+const BLOQ='fp_login_bloqueo';
+function bloqueo(){try{return JSON.parse(localStorage.getItem(BLOQ)||'{"n":0,"hasta":0}');}catch(e){return{n:0,hasta:0};}}
+function mostrarError(t,ms=2500){const err=document.getElementById('pin-err');err.textContent=t;clearTimeout(mostrarError._t);mostrarError._t=setTimeout(()=>{err.textContent='';},ms);}
+function verPad(){document.getElementById('verifying').style.display='none';document.getElementById('pad').style.display='grid';}
+
 window.psubmit=async function(){
   const entered=buf;buf='';updateDots();
+  if(entered.length!==4)return;
+  const b=bloqueo();
+  if(Date.now()<b.hasta){mostrarError(`Demasiados intentos. Espera ${Math.ceil((b.hasta-Date.now())/1000)} s.`);return;}
   document.getElementById('verifying').style.display='flex';
   document.getElementById('pad').style.display='none';
   const eh=await sha256(entered);
-  const selUser=selected?selected.user:null;
-  let ch;
-  if(!selUser){
-    const leg=localStorage.getItem('fp_pin');
-    if(leg){localStorage.setItem('fp_pin_hash',await sha256(leg));localStorage.removeItem('fp_pin');}
-    if(!localStorage.getItem('fp_pin_hash'))localStorage.setItem('fp_pin_hash',await sha256('1234'));
-    // Esperar a la nube (máx. 4 s) por si el PIN se cambió desde otro dispositivo
+  let quien=await buscarPorCodigo(eh);
+  if(!quien){
+    // Esperar a la nube (máx. 4 s) por si el código se creó o cambió en otro dispositivo
     await Promise.race([nubeLista,new Promise(r=>setTimeout(r,4000))]);
-    ch=localStorage.getItem('fp_pin_hash');
-  }else{
-    await Promise.race([nubeLista,new Promise(r=>setTimeout(r,4000))]);
-    const fresco=usuarios.find(u=>u.id===selUser.id);
-    ch=(fresco||selUser).pinHash;
-    if(fresco)selected.user=fresco;
+    quien=await buscarPorCodigo(eh);
   }
-  if(eh===ch){
-    if(selUser&&selUser.activo===false){
-      document.getElementById('verifying').style.display='none';document.getElementById('pad').style.display='grid';
-      document.getElementById('pin-err').textContent='Cuenta desactivada. Contacta al administrador.';
-      setTimeout(()=>{document.getElementById('pin-err').textContent='';},4000);return;
-    }
-    const su=selUser?{id:selUser.id,nombre:selUser.nombre,isAdmin:false}:{isAdmin:true};
-    localStorage.setItem(SK,JSON.stringify({ts:Date.now(),user:su}));
-    // Registrar el ingreso sin hacer esperar al usuario más de 1,5 s
-    await Promise.race([registrarIngreso(selUser),new Promise(r=>setTimeout(r,1500))]);
-    window.location.replace('index.html');
-  }else{
-    document.getElementById('verifying').style.display='none';document.getElementById('pad').style.display='grid';
-    const err=document.getElementById('pin-err');
-    err.textContent='PIN incorrecto. Intenta de nuevo.';
-    setTimeout(()=>{err.textContent='';},2500);
+  if(!quien){
+    verPad();
+    const n=b.n+1;
+    if(n>=5){localStorage.setItem(BLOQ,JSON.stringify({n:0,hasta:Date.now()+30000}));mostrarError('Demasiados intentos. Espera 30 s.',4000);}
+    else{localStorage.setItem(BLOQ,JSON.stringify({n,hasta:0}));mostrarError('Código incorrecto. Intenta de nuevo.');}
+    return;
   }
+  if(quien.user&&quien.user.activo===false){verPad();mostrarError('Cuenta desactivada. Contacta al administrador.',4000);return;}
+  localStorage.removeItem(BLOQ);
+  const nombre=quien.admin?adminPerfilNombre:(quien.user.perfilNombre||quien.user.nombre);
+  document.getElementById('pin-user-sub').textContent=`Hola, ${String(nombre).split(' ')[0]}`;
+  const su=quien.admin?{isAdmin:true}:{id:quien.user.id,nombre:quien.user.nombre,isAdmin:false};
+  localStorage.setItem(SK,JSON.stringify({ts:Date.now(),user:su}));
+  // Registrar el ingreso sin hacer esperar más de 1,5 s
+  await Promise.race([registrarIngreso(quien.admin?null:quien.user),new Promise(r=>setTimeout(r,1500))]);
+  window.location.replace('index.html');
 };
 
 document.addEventListener('keydown',e=>{
@@ -630,8 +568,6 @@ document.addEventListener('keydown',e=>{
   else if(/^[0-9]$/.test(e.key))pp(e.key);
 });
 
-renderUsers();
-nubeLista.then(()=>{ if(document.getElementById('screen-users').classList.contains('active')) renderUsers(); });
 </script>
 </body>
 </html>

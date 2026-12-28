@@ -575,3 +575,6 @@ input:focus, select:focus, textarea:focus { border-color: rgba(17, 24, 39, .35) 
 #sidebar-avatar { box-shadow: 0 2px 8px rgba(17, 24, 39, .15); }
 .ah-btn-ingreso { background: #fff !important; color: #111827 !important; border: 1px solid rgba(17, 24, 39, .14) !important; box-shadow: none !important; }
 .ah-btn-gasto { background: #111827 !important; color: #fff !important; box-shadow: none !important; }
+.dk-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; min-width: 0; max-width: 100%; }
+.dk-head .dk-ico { margin-bottom: 0; flex-shrink: 0; }
+.dk-head .dk-lbl { line-height: 1.25; }

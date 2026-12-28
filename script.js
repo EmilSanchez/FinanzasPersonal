@@ -963,6 +963,13 @@ function lockApp() {
   window.location.replace('login.html');
 }
 
+// En el login se entra solo con el PIN, así que cada persona necesita uno propio.
+async function _pinRepetido(pinHash, exceptoId) {
+  if (!window.__FB?.pinEnUso) return false;
+  try { return await window.__FB.pinEnUso(pinHash, exceptoId); }
+  catch (e) { return false; }
+}
+
 async function changePin() {
   const oldVal = document.getElementById('m-pin-old').value;
   const nw     = document.getElementById('m-pin-new').value;
@@ -991,6 +998,9 @@ async function changePin() {
   if (oldHash !== savedHash) return toast('PIN actual incorrecto', 'error');
 
   const newHash = await sha256(nw);
+  if (newHash !== savedHash && await _pinRepetido(newHash, esAdmin ? 'admin' : u.id)) {
+    return toast('Ese PIN ya lo usa otra persona. Elige uno distinto.', 'error');
+  }
 
   if (esAdmin) {
     localStorage.setItem('fp_pin_hash', newHash);
@@ -1619,8 +1629,7 @@ function renderDashboard() {
   if (kpis) {
     const k = (cls, ico, lbl, val, sub, go) => `
       <button class="dash-kpi ${cls}" onclick="mobileNav('${go}')">
-        <span class="dk-ico">${ico}</span>
-        <span class="dk-lbl">${lbl}</span>
+        <span class="dk-head"><span class="dk-ico">${ico}</span><span class="dk-lbl">${lbl}</span></span>
         <span class="dk-val">${val}</span>
         <span class="dk-sub">${sub}</span>
       </button>`;
@@ -9437,6 +9446,7 @@ async function guardarNuevoUsuario() {
   if (pin.length !== 4 || !/^\d+$/.test(pin)) return toast('El PIN debe ser 4 dígitos', 'error');
   const id = 'u_' + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
   const pinHash = await sha256(pin);
+  if (await _pinRepetido(pinHash, null)) return toast('Ese PIN ya lo usa otra persona. Elige uno distinto.', 'error');
   try {
     await window.__FB.createUsuario(id, nombre, pinHash);
     closeModal('modal-nuevo-usuario');
