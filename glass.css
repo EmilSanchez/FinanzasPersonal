@@ -578,3 +578,128 @@ input:focus, select:focus, textarea:focus { border-color: rgba(17, 24, 39, .35) 
 .dk-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; min-width: 0; max-width: 100%; }
 .dk-head .dk-ico { margin-bottom: 0; flex-shrink: 0; }
 .dk-head .dk-lbl { line-height: 1.25; }
+
+/* ============================================================
+   CELULAR: tablas como tarjetas, Inversiones en tarjetas
+   ============================================================ */
+.inv-cards { display: none; }
+@media (max-width: 768px) {
+  /* Tablas genéricas: cada fila es una tarjeta "etiqueta: valor" */
+  .data-table:not(.no-stack), .data-table:not(.no-stack) tbody { display: block; width: 100%; min-width: 0 !important; }
+  .data-table:not(.no-stack) thead { display: none; }
+  .data-table:not(.no-stack) tbody tr {
+    display: block; padding: 12px 16px; border-bottom: 1px solid rgba(17, 24, 39, .06);
+    background: transparent !important;
+  }
+  .data-table:not(.no-stack) tbody tr:last-child { border-bottom: none; }
+  .data-table:not(.no-stack) tbody td {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 3px 0 !important; border: none !important; text-align: right !important;
+    white-space: normal !important; max-width: none !important; min-width: 0 !important;
+    font-size: .84rem; overflow: visible !important; text-overflow: clip !important;
+  }
+  .data-table:not(.no-stack) tbody td::before {
+    content: attr(data-label); flex-shrink: 0; text-align: left;
+    font-size: .72rem; font-weight: 600; color: var(--muted);
+  }
+  .data-table:not(.no-stack) tbody td:first-child { font-weight: 700; color: var(--text); padding-bottom: 6px !important; }
+  .data-table:not(.no-stack) tbody td[data-label=""]::before { display: none; }
+  .data-table:not(.no-stack) tbody td[data-label=""] { justify-content: flex-end; }
+  .data-table:not(.no-stack) tbody td[colspan] { display: block; text-align: center !important; }
+  .data-table:not(.no-stack) tbody td[colspan]::before { display: none; }
+  .data-table:not(.no-stack) tbody td > * { max-width: 70%; }
+  .data-table:not(.no-stack) tbody td:first-child > *, .data-table:not(.no-stack) tbody td[data-label=""] > * { max-width: 100%; }
+  .table-wrap { overflow: visible !important; max-height: none !important; }
+
+  /* Detalle de inversión: sin zoom reducido y sin imagen gigante */
+  .inv-det-root { zoom: 1 !important; }
+  .inv-det-ph { aspect-ratio: auto !important; height: 96px; font-size: 1.6rem !important; }
+}
+@media (max-width: 768px) {
+  /* Ventas del producto: el filtro de estado vive en el encabezado; se deja visible */
+  .inv-ventas-table thead { display: block !important; }
+  .inv-ventas-table thead tr { display: flex; justify-content: flex-end; padding: 8px 16px 0; }
+  .inv-ventas-table thead th { display: none; border: none !important; }
+  .inv-ventas-table thead th#th-estado { display: block; padding: 0 !important; }
+  .inv-ventas-table colgroup { display: none; }
+}
+/* Indicadores (stat-card): íconos y cifras neutras; verde/rojo solo para ganancia o pérdida */
+.stat-card { color: #374151 !important; }
+.stat-card .stat-icon-box::before { background: #e5e7eb; opacity: 1; }
+.stat-card .stat-value:not(.positive):not(.negative):not(.green):not(.red) { color: var(--text); }
+.stat-card.green .stat-value, .stat-value.positive { color: var(--green); }
+.stat-card.red .stat-value, .stat-value.negative { color: var(--red); }
+@media (max-width: 560px) {
+  /* Formularios de 3 columnas (renovar stock, etc.): 2 columnas en el celular */
+  .modal .form-grid[style*="1fr 1fr 1fr"] { grid-template-columns: 1fr 1fr !important; }
+}
+/* Ventanas: fondo casi opaco por si el teléfono no soporta el desenfoque */
+.modal { background: rgba(255, 255, 255, .97) !important; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-header, .bnav-glass, .quick-sheet, .bnav-more-drawer, .toast { background: rgba(255, 255, 255, .97) !important; }
+}
+
+/* ============================================================
+   RENDIMIENTO: sin desenfoque de fondo
+   El desenfoque (backdrop-filter) obligaba a redibujar todo lo que
+   hay detrás de la barra lateral, el encabezado y las ventanas en
+   cada cuadro: en PC cambiar de módulo tardaba ~0,5 s y desplazarse
+   iba a tirones. Con la paleta sobria no aporta, así que se usan
+   superficies blancas sólidas.
+   ============================================================ */
+*, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.app-header, .sidebar, .bnav-glass, .quick-sheet, .bnav-more-drawer, .toast, .modal { background: rgba(255, 255, 255, .98) !important; }
+.modal-overlay, .quick-overlay, .drawer-overlay { background: rgba(17, 24, 39, .35) !important; }
+#fb-loading { background: rgba(244, 244, 245, .96) !important; }
+/* Inversiones en PC: 7 columnas que siempre caben, sin desplazamiento lateral */
+#inv-tabla { width: 100%; table-layout: auto; }
+#inv-tabla th { font-size: .7rem; letter-spacing: .05em; white-space: nowrap; }
+#inv-tabla th, #inv-tabla td { padding: 14px 12px !important; vertical-align: middle; }
+#inv-tabla th:first-child, #inv-tabla td:first-child { padding-left: 20px !important; }
+#inv-tabla th:last-child, #inv-tabla td:last-child { padding-right: 16px !important; }
+#inv-tabla .num { text-align: right; }
+#inv-tabla tbody tr:hover { background: #f9fafb !important; }
+#inv-tabla-wrap { overflow-x: visible !important; }
+.invt-nombre { font-weight: 600; font-size: .88rem; color: var(--text); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.invt-sub { font-size: .72rem; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.invt-estado { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; color: #374151; white-space: nowrap; }
+.invt-estado i { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.invt-monto { font-weight: 600; font-size: .86rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.invt-inv { display: flex; flex-wrap: wrap; gap: 4px 6px; max-width: 230px; }
+.invt-inv span { font-size: .72rem; color: #4b5563; background: #f3f4f6; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.invt-inv b { color: var(--text); font-weight: 700; }
+
+/* Inversiones: tarjetas en celular y pantallas medianas; tabla desde 1200 px */
+@media (max-width: 1199px) {
+  /* Inversiones: tarjetas en lugar de la tabla */
+  #inv-tabla-wrap { display: none !important; }
+  .inv-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; padding: 12px; }
+  .invc {
+    background: #fff; border: 1px solid rgba(17, 24, 39, .07); border-radius: 18px;
+    padding: 14px; cursor: pointer; transition: transform .12s ease;
+  }
+  .invc:active { transform: scale(.985); }
+  .invc-off { opacity: .6; }
+  .invc-top { display: flex; align-items: center; gap: 12px; }
+  .invc-thumb {
+    width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; overflow: hidden;
+    background: #f3f4f6; color: #374151; display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+  }
+  .invc-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .invc-tit { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .invc-tit b { font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .invc-tit small { font-size: .72rem; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+  .invc-tit small i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .invc-chev { color: #9ca3af; flex-shrink: 0; }
+  .invc-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 12px; padding: 10px 0; border-top: 1px solid rgba(17, 24, 39, .06); border-bottom: 1px solid rgba(17, 24, 39, .06); }
+  .invc-nums div { display: flex; flex-direction: column; min-width: 0; }
+  .invc-nums span { font-size: .68rem; color: var(--muted); font-weight: 600; }
+  .invc-nums b { font-size: .86rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .invc-nums b.pos { color: var(--green); } .invc-nums b.neg { color: var(--red); }
+  .invc-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .invc-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  .invc-chips em { font-style: normal; font-size: .7rem; font-weight: 600; color: #374151; background: #f3f4f6; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
+  .invc-venta { flex-shrink: 0; height: 34px; padding: 0 14px; border-radius: 999px; border: none; background: #111827; color: #fff; font: 600 .78rem var(--font-body); }
+
+}
