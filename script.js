@@ -643,31 +643,15 @@ function hideLoadingOverlay() {
 }
 
 function updateFbStatus(connected) {
-  // Bottom badge (mobile)
+  // Solo se avisa cuando NO hay conexión. El aviso "Firebase conectado"
+  // tapaba botones en el celular y no le decía nada útil al usuario.
+  const off = document.getElementById('ah-offline');
+  if (off) off.style.display = connected ? 'none' : '';
   const badge = document.getElementById('fb-status');
-  const dot   = document.getElementById('fb-status-dot');
-  const txt   = document.getElementById('fb-status-txt');
-  // Topbar badge (desktop)
-  const tBadge = document.getElementById('fb-badge-topbar');
-  const tDot   = document.getElementById('fb-badge-dot');
-  const tTxt   = document.getElementById('fb-badge-txt');
-
-  const color  = connected ? '#059669' : '#d97706';
-  const label  = connected ? '☁️ Firebase' : ' Offline';
-
-  if (badge) {
-    badge.style.display = 'flex';
-    if (dot) dot.style.background = color;
-    if (txt) txt.textContent = connected ? 'Firebase conectado' : 'Modo offline';
-    if (connected) setTimeout(() => { badge.style.display = 'none'; }, 4000);
-  }
-  if (tBadge) {
-    tBadge.style.display = 'flex';
-    if (tDot) tDot.style.background = color;
-    if (tTxt) tTxt.textContent = label;
-    if (connected) setTimeout(() => { tBadge.style.display = 'none'; }, 4000);
-  }
+  if (badge) badge.style.display = 'none';
 }
+window.addEventListener('offline', () => updateFbStatus(false));
+window.addEventListener('online',  () => updateFbStatus(estaConectado()));
 
 /* ============================================================
    SESIÓN & SEGURIDAD
@@ -731,6 +715,7 @@ function _actualizarAvatarUI(fotoB64) {
       }
     }
   });
+  sincronizarAvatarEncabezado();
 }
 
 async function guardarNombrePerfil() {
@@ -1063,7 +1048,7 @@ function filtrarNavPorModulos(modulos) {
   if (!modulos) return; // null = acceso a todo
   document.querySelectorAll('.nav-btn[data-page], .bnav-btn[data-page], .drawer-item[data-page]').forEach(btn => {
     const page = btn.dataset.page;
-    if (!page || page === 'dashboard' || page === 'config' || page === '__more') return;
+    if (!page || page === 'dashboard' || page === 'config' || page.startsWith('__')) return;
     const modulo = page.split('-')[0];
     if (!modulos.includes(modulo)) btn.style.display = 'none';
   });
@@ -1140,8 +1125,44 @@ const PAGE_TITLES = {
   'admin-usuarios': 'Usuarios',
 };
 
+// Título y descripción corta de cada módulo (encabezado de la página)
+const MODULO_INFO = {
+  dashboard:      ['Inicio',          'Tu dinero de un vistazo'],
+  movimientos:    ['Movimientos',     'Tus ingresos y gastos'],
+  ingresos:       ['Ingresos',        'Dinero que recibes'],
+  gastos:         ['Gastos',          'Dinero que sale'],
+  deudas:         ['Deudas',          'Lo que debes y tus abonos'],
+  prestamos:      ['Préstamos',       'Dinero que te deben'],
+  fijos:          ['Gastos fijos',    'Pagos que se repiten cada mes'],
+  inversiones:    ['Inversiones',     'Productos, ventas y ganancias'],
+  'detalle-inv':  ['Inversión',       'Detalle del producto'],
+  billeteras:     ['Billeteras',      'Cuentas, bancos y efectivo'],
+  reportes:       ['Reportes',        'Cómo te fue mes a mes'],
+  claves:         ['Contraseñas',     'Tus accesos guardados'],
+  recordatorios:  ['Recordatorios',   'Fechas y pagos por venir'],
+  pendientes:     ['Pendientes',      'Tareas por hacer'],
+  'admin-usuarios': ['Usuarios',      'Cuentas que usan la app'],
+  config:         ['Configuración',   'Perfil, PIN y copias de seguridad'],
+};
+function actualizarEncabezado(page) {
+  const info = MODULO_INFO[page] || [PAGE_TITLES[page] || 'Finanzas', ''];
+  const t = document.getElementById('ah-title');
+  const sub = document.getElementById('ah-sub');
+  if (t) t.textContent = info[0];
+  if (sub) {
+    if (page === 'dashboard') {
+      const f = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+      sub.textContent = f.charAt(0).toUpperCase() + f.slice(1);
+    } else sub.textContent = info[1];
+  }
+  document.title = info[0] + ' · Finanzas PRO';
+}
+
 function navigate(page, param=null) {
   setTimeout(updateMovFABVisibility, 50);
+  actualizarEncabezado(page);
+  closeQuickSheet();
+  window.scrollTo({ top: 0 });
   if (page === 'movimientos') setTimeout(poblarMovMesMobile, 60);
   STATE.currentPage = page;
   STATE.navParam = param;
@@ -1167,8 +1188,6 @@ function navigate(page, param=null) {
                  document.querySelector(`.nav-btn[data-page="${basePage}"]`) ||
                  document.querySelector(`.nav-btn[data-page="inversiones"]`);
   if(navBtn) navBtn.classList.add('active');
-  // Ya no hay tarjeta con el título arriba; lo dejamos como título de la pestaña del navegador.
-  document.title = (PAGE_TITLES[page] || page) + ' — Finanzas PRO';
   closeSidebar();
   if(typeof updateBottomNav === 'function') updateBottomNav(page);
   if(page === 'detalle-inv') {
@@ -1221,7 +1240,67 @@ function updateBottomNav(page) {
   if (drawerTarget) drawerTarget.classList.add('active');
 }
 
+/* ── Panel de acciones rápidas (botón + de la barra inferior) ── */
+function toggleQuickSheet() {
+  const sh = document.getElementById('quick-sheet');
+  if (sh && sh.classList.contains('open')) closeQuickSheet(); else openQuickSheet();
+}
+function openQuickSheet() {
+  closeDrawer();
+  document.getElementById('quick-sheet')?.classList.add('open');
+  document.getElementById('quick-overlay')?.classList.add('open');
+  document.getElementById('bnav-plus')?.classList.add('open');
+}
+function closeQuickSheet() {
+  document.getElementById('quick-sheet')?.classList.remove('open');
+  document.getElementById('quick-overlay')?.classList.remove('open');
+  document.getElementById('bnav-plus')?.classList.remove('open');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeQuickSheet(); closeDrawer(); } });
+
+/* ── Forma curva de la barra flotante (joroba detrás del botón +) ── */
+function dibujarFormaBarra() {
+  const nav = document.getElementById('bottom-nav');
+  const glass = document.getElementById('bnav-glass');
+  const path = document.getElementById('bnav-shape-path');
+  const svg = document.getElementById('bnav-shape');
+  if (!nav || !glass || !path || nav.offsetWidth === 0) return;
+  const w = nav.offsetWidth, top = 14, h = nav.offsetHeight, r = Math.min(30, (h - top) / 2);
+  const cx = w / 2, half = 62;
+  const d = [
+    `M ${r} ${top}`, `L ${cx - half} ${top}`,
+    `C ${cx - half + 26} ${top} ${cx - 30} 0 ${cx} 0`,
+    `C ${cx + 30} 0 ${cx + half - 26} ${top} ${cx + half} ${top}`,
+    `L ${w - r} ${top}`, `A ${r} ${r} 0 0 1 ${w} ${top + r}`,
+    `L ${w} ${h - r}`, `A ${r} ${r} 0 0 1 ${w - r} ${h}`,
+    `L ${r} ${h}`, `A ${r} ${r} 0 0 1 0 ${h - r}`,
+    `L 0 ${top + r}`, `A ${r} ${r} 0 0 1 ${r} ${top}`, 'Z'
+  ].join(' ');
+  path.setAttribute('d', d);
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  glass.style.clipPath = `path('${d}')`;
+  glass.style.webkitClipPath = `path('${d}')`;
+}
+window.addEventListener('resize', () => requestAnimationFrame(dibujarFormaBarra));
+window.addEventListener('DOMContentLoaded', () => { dibujarFormaBarra(); setTimeout(dibujarFormaBarra, 300); });
+
+/* ── Foto / inicial del perfil en el encabezado ── */
+function sincronizarAvatarEncabezado() {
+  const src = document.getElementById('sidebar-avatar-img');
+  const img = document.getElementById('ah-avatar-img');
+  const ini = document.getElementById('ah-avatar-ini');
+  const nombre = (document.getElementById('sidebar-user-name')?.textContent || '').trim();
+  if (!img || !ini) return;
+  if (src && src.getAttribute('src') && src.style.display !== 'none') {
+    img.src = src.getAttribute('src'); img.style.display = ''; ini.style.display = 'none';
+  } else {
+    img.style.display = 'none'; ini.style.display = '';
+    if (nombre && nombre !== 'Mi perfil') ini.textContent = nombre.charAt(0).toUpperCase();
+  }
+}
+
 function openDrawer() {
+  closeQuickSheet();
   document.getElementById('bnav-drawer').classList.add('open');
   document.getElementById('drawer-overlay').classList.add('open');
 }
@@ -1529,33 +1608,52 @@ function renderDashboard() {
     return (b.creadoEn||'').localeCompare(a.creadoEn||'');
   });
 
+  // ── Resumen del mes: 4 indicadores fáciles de leer ──
+  const deudaPend = STATE.db.deudas.reduce((a, d) => a + Math.max(0, Number(d.total) - Number(d.pagado || 0)), 0);
+  const kpis = document.getElementById('dash-kpis');
+  if (kpis) {
+    const k = (cls, ico, lbl, val, sub, go) => `
+      <button class="dash-kpi ${cls}" onclick="mobileNav('${go}')">
+        <span class="dk-ico">${ico}</span>
+        <span class="dk-lbl">${lbl}</span>
+        <span class="dk-val">${val}</span>
+        <span class="dk-sub">${sub}</span>
+      </button>`;
+    const svg = p => `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+    kpis.innerHTML =
+      k('k-green', svg('<line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>'), 'Ingresos del mes', fmt(totalIng), `${ingMes.length} registro${ingMes.length !== 1 ? 's' : ''}`, 'movimientos') +
+      k('k-red',   svg('<line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>'), 'Gastos del mes', fmt(totalGas), `${gasMes.length} registro${gasMes.length !== 1 ? 's' : ''}`, 'movimientos') +
+      k('k-violet',svg('<rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/>'), 'Deudas por pagar', fmt(deudaPend), deudaPend > 0 ? 'Ver mis deudas' : 'Sin deudas', 'deudas') +
+      k('k-blue',  svg('<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/>'), 'Te deben', fmt(totalPrestPendiente), totalPrestPendiente > 0 ? 'Préstamos a terceros' : 'Nadie te debe', 'prestamos');
+  }
+
+  // ── Últimos movimientos: lista simple (antes era una tabla que no cabía en el celular) ──
   const tbl = document.getElementById('dash-recent');
   if (!all.length) {
-    tbl.innerHTML = '<div class="empty-state"><div class="empty-icon"></div><p>Sin transacciones aún.</p></div>';
+    tbl.innerHTML = `<div class="empty-state"><p>Aún no tienes movimientos.<br>Toca <b>+</b> para registrar tu primer ingreso o gasto.</p></div>`;
     return;
   }
-  // Tabla con scroll: max-height para ver todos deslizando
-  tbl.innerHTML = `
-    <div class="table-wrap" style="max-height:420px;overflow-y:auto;">
-    <table class="data-table">
-      <thead style="position:sticky;top:0;z-index:2;">
-        <tr><th>Fecha</th><th>Hora</th><th>Descripción</th><th>Tipo</th><th>Monto</th></tr>
-      </thead>
-      <tbody>
-        ${all.map(r => `
-          <tr>
-            <td style="white-space:nowrap">${r.fecha || '-'}</td>
-            <td style="color:var(--muted);font-size:.8rem;white-space:nowrap">${r.hora || '—'}</td>
-            <td>${r.fuente || r.desc || '-'}</td>
-            <td><span class="badge ${r.tipo === 'ingreso' ? 'badge-green' : 'badge-red'}">${r.tipo}</span></td>
-            <td style="color:${r.tipo==='ingreso' ? 'var(--green)' : 'var(--red)'};font-weight:600;white-space:nowrap">
-              ${r.tipo === 'ingreso' ? '+' : '-'}${fmt(r.monto)}
-            </td>
-          </tr>`).join('')}
-      </tbody>
-    </table></div>`;
-
-  // charts now in Reportes page
+  const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const hoyStr = fechaHoy();
+  const ayer = new Date(); ayer.setDate(ayer.getDate() - 1);
+  const ayerStr = `${ayer.getFullYear()}-${String(ayer.getMonth()+1).padStart(2,'0')}-${String(ayer.getDate()).padStart(2,'0')}`;
+  const cuando = f => f === hoyStr ? 'Hoy' : f === ayerStr ? 'Ayer' : (f ? _fechaCortaPDF(f) : '—');
+  tbl.innerHTML = `<div class="dash-list">` + all.slice(0, 8).map(r => {
+    const ing = r.tipo === 'ingreso';
+    const bill = r.billeteraId ? (STATE.db.billeteras.find(b => b.id === r.billeteraId)?.nombre || '') : '';
+    return `
+      <div class="dl-row">
+        <span class="dl-ico ${ing ? 'in' : 'out'}">${ing ? '↓' : '↑'}</span>
+        <span class="dl-main">
+          <span class="dl-desc">${esc(r.fuente || r.desc || (ing ? 'Ingreso' : 'Gasto'))}</span>
+          <span class="dl-meta">${esc(r.cat || '')}${bill ? ' · ' + esc(bill) : ''}</span>
+        </span>
+        <span class="dl-right">
+          <span class="dl-amt ${ing ? 'in' : 'out'}">${ing ? '+' : '−'}${fmt(r.monto)}</span>
+          <span class="dl-date">${cuando(r.fecha)}</span>
+        </span>
+      </div>`;
+  }).join('') + `</div>`;
 }
 
 /* ============================================================
@@ -2513,13 +2611,13 @@ function renderDeudas() {
         </div>
         <div style="flex:1;min-width:0;">
           <div style="font-weight:700;font-size:.95rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${d.nombre}</div>
-          <div style="font-size:.75rem;color:var(--muted);margin-top:2px;">Desde ${formatFechaLarga(d.fecha)}</div>
+          <div style="font-size:.75rem;color:var(--muted);margin-top:2px;">Desde ${_fechaCortaPDF(d.fecha)}${d.cuota ? ' · cuota ' + fmt(d.cuota) : ''}</div>
         </div>
         <div style="text-align:right;flex-shrink:0;">
           <div style="font-weight:700;font-size:1rem;color:${terminada?'var(--green)':'var(--red)'};">${fmt(falta)}</div>
           <div style="font-size:.7rem;color:var(--muted);">falta pagar</div>
         </div>
-        <span class="badge ${terminada ? 'badge-green' : 'badge-red'}" style="flex-shrink:0;">${terminada ? '✓' : 'Pendiente'}</span>
+        ${terminada ? '<span class="badge badge-green" style="flex-shrink:0;">Pagada</span>' : ''}
         <svg id="${expandId}-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.5" style="flex-shrink:0;transition:transform .25s;"><polyline points="6 9 12 15 18 9"/></svg>
       </div>
 
@@ -3478,14 +3576,14 @@ function renderPrestamos() {
         </div>
         <div style="flex:1;min-width:0;">
           <div style="font-weight:700;font-size:.95rem;color:var(--text);">${p.nombre}</div>
-          <div style="font-size:.75rem;color:var(--muted);margin-top:2px;">${formatFechaLarga(p.fecha)}${p.contacto ? ' · ' + p.contacto : ''}</div>
+          <div style="font-size:.75rem;color:var(--muted);margin-top:2px;">${_fechaCortaPDF(p.fecha)}${p.vence ? ' · vence ' + _fechaCortaPDF(p.vence) : ''}${p.contacto ? ' · ' + p.contacto : ''}</div>
           ${diasBadge}
         </div>
         <div style="text-align:right;flex-shrink:0;">
           <div style="font-weight:700;font-size:1rem;color:${saldado?'var(--green)':'var(--red)'};">${fmt(falta)}</div>
           <div style="font-size:.7rem;color:var(--muted);">por cobrar</div>
         </div>
-        <span class="badge ${saldado ? 'badge-green' : 'badge-red'}" style="flex-shrink:0;">${saldado ? '✓' : 'Pendiente'}</span>
+        ${saldado ? '<span class="badge badge-green" style="flex-shrink:0;">Cobrado</span>' : ''}
         <svg id="${expandId}-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.5" style="flex-shrink:0;transition:transform .25s;"><polyline points="6 9 12 15 18 9"/></svg>
       </div>
 
@@ -8455,10 +8553,15 @@ function renderMovimientos() {
   lista.innerHTML = Object.entries(grupos).sort((a,b)=>b[0].localeCompare(a[0])).map(([fecha, movs]) => {
     const fechaLabel = (() => {
       const d = new Date(fecha+'T12:00:00');
-      return d.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+      if (fecha === fechaHoy()) return 'Hoy';
+      const ay = new Date(); ay.setDate(ay.getDate()-1);
+      if (d.toDateString() === ay.toDateString()) return 'Ayer';
+      const mismoAnio = d.getFullYear() === new Date().getFullYear();
+      const t = d.toLocaleDateString('es-CO', mismoAnio ? {weekday:'long',day:'numeric',month:'long'} : {weekday:'long',day:'numeric',month:'long',year:'numeric'});
+      return t.charAt(0).toUpperCase() + t.slice(1);
     })();
     return `<div style="margin-bottom:16px;">
-      <div style="font-size:.78rem;color:var(--muted);font-weight:600;padding:6px 0;border-bottom:1px solid var(--border);margin-bottom:4px;text-transform:capitalize;">${fechaLabel}</div>
+      <div style="font-size:.78rem;color:var(--muted);font-weight:600;padding:6px 0;border-bottom:1px solid var(--border);margin-bottom:4px;">${fechaLabel}</div>
       ${movs.map(m => {
         const esIng = m.tipo==='ingreso';
         const label = m.fuente || m.desc || '—';
@@ -8470,7 +8573,7 @@ function renderMovimientos() {
         const esNuevo = m.id === window._lastMovId;
         return `<div class="${esNuevo ? 'mov-item-new' : ''}" style="display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--border);border-radius:8px;">
           <div style="width:38px;height:38px;border-radius:50%;background:${esIng?'var(--green)':'var(--red)'};display:flex;align-items:center;justify-content:center;color:#fff;font-size:1rem;flex-shrink:0;">
-            ${esIng?'↑':'↓'}
+            ${esIng?'↓':'↑'}
           </div>
           <div style="flex:1;min-width:0;">
             <div style="font-weight:600;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${label}</div>
@@ -9730,8 +9833,8 @@ function renderBilleteras() {
         <button class="btn btn-ghost btn-sm" onclick="verMovimientosBilletera('${b.id}')">
           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Movimientos
         </button>
-        <button class="btn btn-ghost btn-sm" onclick="openModalTransferenciaDesde('${b.id}')" title="Transferir">
-          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.46"/></svg>
+        <button class="btn btn-ghost btn-sm" onclick="openModalTransferenciaDesde('${b.id}')" title="Transferir desde esta billetera">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><path d="M7 7h13l-3-3"/><path d="M17 17H4l3 3"/></svg>Transferir
         </button>
       </div>
     </div>`;
@@ -9903,11 +10006,11 @@ function renderReportes() {
   if (kpisEl) {
     kpisEl.innerHTML = `
       <div class="stat-card green">
-        <div class="stat-icon-box"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></div>
+        <div class="stat-icon-box"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg></div>
         <div class="stat-body"><div class="stat-label">Total ingresos</div><div class="stat-value positive">${fmt(totIng)}</div><div class="stat-sub">${nMeses} meses</div></div>
       </div>
       <div class="stat-card red">
-        <div class="stat-icon-box"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg></div>
+        <div class="stat-icon-box"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></div>
         <div class="stat-body"><div class="stat-label">Total gastos</div><div class="stat-value negative">${fmt(totGas)}</div><div class="stat-sub">${nMeses} meses</div></div>
       </div>
       <div class="stat-card ${bal>=0?'green':'red'}">
