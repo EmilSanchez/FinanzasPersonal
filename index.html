@@ -822,7 +822,7 @@
     <div class="modal-overlay" id="modal-nuevo-ingreso">
       <div class="modal" style="max-width:480px;width:100%;">
         <div class="modal-title" style="display:flex;align-items:center;gap:10px;padding:20px 24px;">
-          <div style="width:36px;height:36px;background:#0f2d6b;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <div style="width:36px;height:36px;background:#111827;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
           </div>
           <div>
@@ -886,7 +886,7 @@
         </div>
         <div class="modal-actions" style="padding:16px 24px;gap:10px;">
           <button class="btn btn-ghost" onclick="closeModal('modal-nuevo-ingreso')" style="flex:1;">Cancelar</button>
-          <button onclick="saveIngresoModal()" id="mi-btn-guardar" style="flex:2;background:#0f2d6b;color:#fff;border:none;border-radius:var(--radius-sm);padding:12px;font-size:.92rem;font-weight:700;cursor:default;display:flex;align-items:center;justify-content:center;gap:8px;">
+          <button onclick="saveIngresoModal()" id="mi-btn-guardar" style="flex:2;background:#111827;color:#fff;border:none;border-radius:var(--radius-sm);padding:12px;font-size:.92rem;font-weight:700;cursor:default;display:flex;align-items:center;justify-content:center;gap:8px;">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
             Registrar ingreso
           </button>
@@ -1140,7 +1140,7 @@
           <select class="form-control" style="height:38px;width:auto;" id="inv-filter-tipo" onchange="invFiltroCambio()">
             <option value="">Todos los tipos</option>
           </select>
-          <button onclick="openModalNuevaInversion()" style="height:38px;padding:0 16px;border:none;border-radius:8px;background:#0f2d6b;color:#fff;font-size:.82rem;font-weight:700;cursor:default;display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button onclick="openModalNuevaInversion()" style="height:38px;padding:0 16px;border:none;border-radius:8px;background:#111827;color:#fff;font-size:.82rem;font-weight:700;cursor:default;display:flex;align-items:center;gap:6px;flex-shrink:0;">
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             Nueva inversión
           </button>
@@ -1150,7 +1150,7 @@
       <!-- Lista de inversiones (tabla) -->
       <div class="section" id="inv-tabla-card" style="padding:0;overflow:hidden;">
         <div id="inv-tabla-wrap" class="table-wrap">
-          <table class="data-table" id="inv-tabla">
+          <table class="data-table no-stack" id="inv-tabla">
             <thead>
               <tr>
                 <th>Producto</th>
@@ -1169,6 +1169,7 @@
             <tbody id="inv-tbody"></tbody>
           </table>
         </div>
+        <div id="inv-cards" class="inv-cards"></div>
 
         <!-- Paginación -->
         <div id="inv-pag-bar" style="display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--border);">
@@ -1241,7 +1242,7 @@
         <div id="rep-bar-chart" style="overflow-x:auto;"></div>
         <div style="display:flex;gap:16px;margin-top:12px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);">
-            <div style="width:12px;height:12px;border-radius:3px;background:#0f2d6b;flex-shrink:0;"></div> Ingresos
+            <div style="width:12px;height:12px;border-radius:3px;background:#111827;flex-shrink:0;"></div> Ingresos
           </div>
           <div style="display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);">
             <div style="width:12px;height:12px;border-radius:3px;background:#dc2626;flex-shrink:0;"></div> Gastos
@@ -1344,7 +1345,7 @@
             <option value="vencido">Vencidos</option>
             <option value="completado">Completados</option>
           </select>
-          <button onclick="openModalRecordatorio()" style="height:38px;padding:0 16px;border:none;border-radius:8px;background:#0f2d6b;color:#fff;font-size:.82rem;font-weight:700;cursor:default;display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button onclick="openModalRecordatorio()" style="height:38px;padding:0 16px;border:none;border-radius:8px;background:#111827;color:#fff;font-size:.82rem;font-weight:700;cursor:default;display:flex;align-items:center;gap:6px;flex-shrink:0;">
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             Nuevo recordatorio
           </button>
@@ -1375,7 +1376,7 @@
             <span>Para el</span>
             <input type="date" class="form-control" id="pend-fecha" aria-label="Fecha límite (opcional)" style="height:42px;width:auto;">
           </label>
-          <button onclick="agregarPendiente()" style="height:42px;padding:0 18px;border:none;border-radius:8px;background:#0f2d6b;color:#fff;font-size:.85rem;font-weight:700;cursor:default;display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button onclick="agregarPendiente()" style="height:42px;padding:0 18px;border:none;border-radius:8px;background:#111827;color:#fff;font-size:.85rem;font-weight:700;cursor:default;display:flex;align-items:center;gap:6px;flex-shrink:0;">
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             Agregar
           </button>
@@ -1413,7 +1414,7 @@
           <div class="page-title">Usuarios</div>
           <div class="page-sub">Administra las cuentas registradas en la aplicación</div>
         </div>
-        <button onclick="abrirModalNuevoUsuario()" style="height:38px;padding:0 16px;border:none;border-radius:8px;background:#0f2d6b;color:#fff;font-size:.82rem;font-weight:700;cursor:default;display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <button onclick="abrirModalNuevoUsuario()" style="height:38px;padding:0 16px;border:none;border-radius:8px;background:#111827;color:#fff;font-size:.82rem;font-weight:700;cursor:default;display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           Nuevo usuario
         </button>
@@ -1689,7 +1690,7 @@
 <div class="modal-overlay" id="modal-transferencia">
   <div class="modal" style="max-width:440px;width:100%;">
     <div class="modal-title" style="display:flex;align-items:center;gap:10px;padding:20px 24px;">
-      <div style="width:36px;height:36px;background:#0f2d6b;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <div style="width:36px;height:36px;background:#111827;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
       </div>
       <div>
@@ -1735,7 +1736,7 @@
     </div>
     <div class="modal-actions" style="padding:16px 24px;gap:10px;">
       <button class="btn btn-ghost" onclick="closeModal('modal-transferencia')" style="flex:1;">Cancelar</button>
-      <button onclick="ejecutarTransferencia()" style="flex:2;background:#0f2d6b;color:#fff;border:none;border-radius:var(--radius-sm);padding:12px;font-size:.92rem;font-weight:700;cursor:default;">Transferir</button>
+      <button onclick="ejecutarTransferencia()" style="flex:2;background:#111827;color:#fff;border:none;border-radius:var(--radius-sm);padding:12px;font-size:.92rem;font-weight:700;cursor:default;">Transferir</button>
     </div>
   </div>
 </div>
@@ -2282,7 +2283,7 @@
 <div class="modal-overlay" id="modal-nuevo-prestamo">
   <div class="modal" style="max-width:520px;width:100%;">
     <div class="modal-title" style="display:flex;align-items:center;gap:10px;padding:20px 24px;">
-      <div style="width:36px;height:36px;background:#0f2d6b;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <div style="width:36px;height:36px;background:#111827;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
       </div>
       <div>
@@ -2335,7 +2336,7 @@
     </div>
     <div class="modal-actions" style="padding:16px 24px;gap:10px;">
       <button class="btn btn-ghost" onclick="closeModal('modal-nuevo-prestamo')" style="flex:1;">Cancelar</button>
-      <button onclick="savePrestamo()" style="flex:2;background:#0f2d6b;color:#fff;border:none;border-radius:var(--radius-sm);padding:12px;font-size:.92rem;font-weight:700;cursor:default;">Registrar préstamo</button>
+      <button onclick="savePrestamo()" style="flex:2;background:#111827;color:#fff;border:none;border-radius:var(--radius-sm);padding:12px;font-size:.92rem;font-weight:700;cursor:default;">Registrar préstamo</button>
     </div>
   </div>
 </div>
@@ -2344,7 +2345,7 @@
 <div class="modal-overlay" id="modal-nueva-deuda">
   <div class="modal" style="max-width:520px;width:100%;">
     <div class="modal-title" style="display:flex;align-items:center;gap:10px;padding:20px 24px;">
-      <div style="width:36px;height:36px;background:#0f2d6b;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <div style="width:36px;height:36px;background:#111827;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
       <div>
@@ -2399,7 +2400,7 @@
     </div>
     <div class="modal-actions" style="padding:16px 24px;gap:10px;">
       <button class="btn btn-ghost" onclick="closeModal('modal-nueva-deuda')" style="flex:1;">Cancelar</button>
-      <button onclick="saveDeuda()" style="flex:2;background:#0f2d6b;color:#fff;border:none;border-radius:var(--radius-sm);padding:12px;font-size:.92rem;font-weight:700;cursor:default;">Crear deuda</button>
+      <button onclick="saveDeuda()" style="flex:2;background:#111827;color:#fff;border:none;border-radius:var(--radius-sm);padding:12px;font-size:.92rem;font-weight:700;cursor:default;">Crear deuda</button>
     </div>
   </div>
 </div>
@@ -2439,7 +2440,7 @@
 <div class="modal-overlay" id="modal-recordatorio">
   <div class="modal" style="max-width:460px;width:100%;">
     <div class="modal-title" style="display:flex;align-items:center;gap:10px;padding:20px 24px;">
-      <div style="width:36px;height:36px;background:#0f2d6b;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <div style="width:36px;height:36px;background:#111827;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
       </div>
       <div>
@@ -2480,7 +2481,7 @@
     </div>
     <div class="modal-actions" style="padding:16px 24px;gap:10px;">
       <button class="btn btn-ghost" onclick="closeModal('modal-recordatorio')" style="flex:1;">Cancelar</button>
-      <button onclick="guardarRecordatorio()" style="flex:2;background:#0f2d6b;color:#fff;border:none;border-radius:var(--radius-sm);padding:12px;font-size:.92rem;font-weight:700;cursor:default;">Guardar</button>
+      <button onclick="guardarRecordatorio()" style="flex:2;background:#111827;color:#fff;border:none;border-radius:var(--radius-sm);padding:12px;font-size:.92rem;font-weight:700;cursor:default;">Guardar</button>
     </div>
   </div>
 </div>

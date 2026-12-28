@@ -3937,7 +3937,7 @@ function openModalPagoFijo(gfId, mesKey) {
     modal.innerHTML = `
       <div class="modal" style="max-width:420px;width:100%;">
         <div class="modal-title" style="display:flex;align-items:center;gap:10px;padding:20px 24px;">
-          <div style="width:36px;height:36px;background:#0f2d6b;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <div style="width:36px;height:36px;background:#111827;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
           </div>
           <div>
@@ -3965,7 +3965,7 @@ function openModalPagoFijo(gfId, mesKey) {
         </div>
         <div class="modal-actions" style="padding:16px 24px;gap:10px;">
           <button class="btn btn-ghost" onclick="closeModal('modal-pago-fijo-billetera')" style="flex:1;">Cancelar</button>
-          <button id="mpf-confirmar" style="flex:2;background:#0f2d6b;color:#fff;border:none;border-radius:var(--radius-sm);padding:12px;font-size:.92rem;font-weight:700;cursor:default;">Confirmar pago</button>
+          <button id="mpf-confirmar" style="flex:2;background:#111827;color:#fff;border:none;border-radius:var(--radius-sm);padding:12px;font-size:.92rem;font-weight:700;cursor:default;">Confirmar pago</button>
         </div>
       </div>`;
     document.body.appendChild(modal);
@@ -4321,7 +4321,7 @@ function renderGastosFijos() {
       <!-- Fila 2: monto + botones -->
       <div style="display:flex;align-items:center;gap:8px;">
         <div style="font-weight:800;font-size:1.05rem;color:${pagado?'var(--green)':'var(--text)'};flex:1;">${fmt(montoMostrar)}</div>
-        <button onclick="togglePagoGF('${g.id}')" style="height:32px;padding:0 14px;border:none;border-radius:7px;background:${pagado?'var(--bg2)':'#0f2d6b'};color:${pagado?'var(--muted)':'#fff'};font-size:.75rem;font-weight:600;cursor:default;white-space:nowrap;flex-shrink:0;">
+        <button onclick="togglePagoGF('${g.id}')" style="height:32px;padding:0 14px;border:none;border-radius:7px;background:${pagado?'var(--bg2)':'#111827'};color:${pagado?'var(--muted)':'#fff'};font-size:.75rem;font-weight:600;cursor:default;white-space:nowrap;flex-shrink:0;">
           ${pagado ? 'Desmarcar' : 'Pagar'}
         </button>
         <button onclick="openEditGastoFijo('${g.id}')" style="height:32px;width:32px;border:1px solid var(--border);border-radius:7px;background:none;cursor:default;color:var(--muted);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
@@ -4727,6 +4727,7 @@ function renderInversiones() {
 
   if(!lista.length) {
     if(tbody) tbody.innerHTML = '';
+    const cardsVacias = document.getElementById('inv-cards'); if (cardsVacias) cardsVacias.innerHTML = '';
     if(tableWrap) tableWrap.style.display = 'none';
     if(pagBar) pagBar.style.display = 'none';
     if(empty) {
@@ -4747,6 +4748,43 @@ function renderInversiones() {
   if (window._invPage < 1) window._invPage = 1;
   const startIdx  = (window._invPage - 1) * pageSize;
   const pageItems = lista.slice(startIdx, startIdx + pageSize);
+
+  // Celular: tarjetas en lugar de la tabla de 11 columnas
+  const cards = document.getElementById('inv-cards');
+  if (cards) {
+    cards.innerHTML = pageItems.map(p => {
+      const estado = invEstadoVisual(p);
+      const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const thumb = p.imagen
+        ? `<img src="${esc(p.imagen)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${esc((p.nombre||'?')[0].toUpperCase())}'}))">`
+        : `<span>${esc((p.nombre||'?')[0].toUpperCase())}</span>`;
+      const g = p.ganancia;
+      return `
+      <div class="invc${p.estado === 'inactiva' ? ' invc-off' : ''}" onclick="openDetalleInv('${p.id}')">
+        <div class="invc-top">
+          <div class="invc-thumb">${thumb}</div>
+          <div class="invc-tit">
+            <b>${esc(p.nombre)}</b>
+            <small><i style="background:${estado.color}"></i>${esc(estado.label)}${p.sku ? ' · ' + esc(p.sku) : ''}</small>
+          </div>
+          <svg class="invc-chev" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div class="invc-nums">
+          <div><span>Invertido</span><b>${fmtCOP(p.inversionTotal)}</b></div>
+          <div><span>Recuperado</span><b>${fmtCOP(p.totalRecuperado)}</b></div>
+          <div><span>Ganancia</span><b class="${g >= 0 ? 'pos' : 'neg'}">${g >= 0 ? '+' : ''}${fmtCOP(g)}</b></div>
+        </div>
+        <div class="invc-foot">
+          <span class="invc-chips">
+            <em>${fmtNum(p.stockActual)} en bodega</em>
+            ${p.unidadesPendientesLlegar > 0 ? `<em>${fmtNum(p.unidadesPendientesLlegar)} en camino</em>` : ''}
+            <em>${fmtNum(p.unidadesVendidas)} vendidas</em>
+          </span>
+          <button class="invc-venta" onclick="event.stopPropagation();openModalVentaInv('${p.id}')">+ Venta</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
 
   if (tbody) {
     tbody.innerHTML = pageItems.map(p => {
@@ -5123,7 +5161,7 @@ function openModalNuevaInversion(id=null) {
           <div class="form-grid">
             <div class="form-group"><label id="fi-precio-label">Precio por unidad (USD) *</label>
               <div style="display:flex;gap:0;margin-bottom:6px;border:1px solid var(--border);border-radius:7px;overflow:hidden;width:fit-content;">
-                <button type="button" id="fi-modo-unitario" onclick="setModoPrecioInv('unitario')" style="height:26px;padding:0 10px;border:none;font-size:.7rem;font-weight:600;cursor:default;background:#0f2d6b;color:#fff;">Por unidad</button>
+                <button type="button" id="fi-modo-unitario" onclick="setModoPrecioInv('unitario')" style="height:26px;padding:0 10px;border:none;font-size:.7rem;font-weight:600;cursor:default;background:#111827;color:#fff;">Por unidad</button>
                 <button type="button" id="fi-modo-total" onclick="setModoPrecioInv('total')" style="height:26px;padding:0 10px;border:none;font-size:.7rem;font-weight:600;cursor:default;background:none;color:var(--muted);">Total compra</button>
               </div>
               <input type="number" class="form-control" id="fi-precio-usd" value="${inv ? (inv.precioUSDInicial ?? (inv.renovaciones?.length && pedidoInicialInv(inv).unidades>0 ? +(pedidoInicialInv(inv).capital / pedidoInicialInv(inv).unidades / (inv.tasaInicial ?? inv.tasa ?? 1)).toFixed(2) : inv.precioUSD)) || '' : ''}" step="0.01" placeholder="0.00" oninput="calcPreviewInv()">
@@ -5217,9 +5255,9 @@ function setModoPrecioInv(modo) {
   const btnU = document.getElementById('fi-modo-unitario');
   const btnT = document.getElementById('fi-modo-total');
   if (btnU && btnT) {
-    btnU.style.background = modo==='unitario' ? '#0f2d6b' : 'none';
+    btnU.style.background = modo==='unitario' ? '#111827' : 'none';
     btnU.style.color      = modo==='unitario' ? '#fff' : 'var(--muted)';
-    btnT.style.background = modo==='total' ? '#0f2d6b' : 'none';
+    btnT.style.background = modo==='total' ? '#111827' : 'none';
     btnT.style.color      = modo==='total' ? '#fff' : 'var(--muted)';
   }
   const label = document.getElementById('fi-precio-label');
@@ -5415,7 +5453,7 @@ function openModalVentaInv(invId) {
           </div>
           <div class="form-group"><label style="display:flex;align-items:flex-end;min-height:26px;">Modo de precio</label>
             <div style="display:flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;height:38px;">
-              <button type="button" id="fv-modo-unitario" onclick="setModoPrecioVenta('unitario')" style="flex:1;border:none;font-size:.72rem;font-weight:600;cursor:default;background:#0f2d6b;color:#fff;">Por unidad</button>
+              <button type="button" id="fv-modo-unitario" onclick="setModoPrecioVenta('unitario')" style="flex:1;border:none;font-size:.72rem;font-weight:600;cursor:default;background:#111827;color:#fff;">Por unidad</button>
               <button type="button" id="fv-modo-total" onclick="setModoPrecioVenta('total')" style="flex:1;border:none;border-left:1px solid var(--border);font-size:.72rem;font-weight:600;cursor:default;background:none;color:var(--muted);">Total venta</button>
             </div>
           </div>
@@ -5460,9 +5498,9 @@ function setModoPrecioVenta(modo) {
   const btnU = document.getElementById('fv-modo-unitario');
   const btnT = document.getElementById('fv-modo-total');
   if (btnU && btnT) {
-    btnU.style.background = modo==='unitario' ? '#0f2d6b' : 'none';
+    btnU.style.background = modo==='unitario' ? '#111827' : 'none';
     btnU.style.color      = modo==='unitario' ? '#fff' : 'var(--muted)';
-    btnT.style.background = modo==='total' ? '#0f2d6b' : 'none';
+    btnT.style.background = modo==='total' ? '#111827' : 'none';
     btnT.style.color      = modo==='total' ? '#fff' : 'var(--muted)';
   }
   const label = document.getElementById('fv-precio-label');
@@ -5642,10 +5680,10 @@ function renderDetalleInv(invId) {
   const avatarImg = p.imagen
     ? `<img src="${p.imagen}" alt="${p.nombre}" style="max-width:100%;max-height:260px;width:auto;height:auto;display:block;margin:0 auto;object-fit:contain;border-radius:8px;"
          onerror="this.style.display='none'">`
-    : `<div style="width:100%;aspect-ratio:1;max-height:260px;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;color:var(--accent);background:var(--accent-light);border-radius:8px;">${(p.nombre||'?')[0].toUpperCase()}</div>`;
+    : `<div class="inv-det-ph" style="width:100%;aspect-ratio:1;max-height:260px;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;color:var(--accent);background:var(--accent-light);border-radius:8px;">${(p.nombre||'?')[0].toUpperCase()}</div>`;
 
   document.getElementById('page-detalle-inv').innerHTML = `
-    <div style="zoom:0.92;">
+    <div class="inv-det-root" style="zoom:0.92;">
     <!-- Header -->
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
       <button onclick="navigate('inversiones')" style="height:34px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);cursor:default;font-size:.8rem;color:var(--muted);display:flex;align-items:center;gap:5px;">
@@ -5790,7 +5828,7 @@ function renderKpisDetalleHTML(p, rawInv, anim) {
   // aparte como gasto adicional con motivo "Envío").
   const totalInvertido = p.totalComprado + (totalEnvios - enviosCompras);
   return [
-    ['total','Total invertido',numSpan('kpi-total',totalInvertido,'cop'),'#0f2d6b','#e8eefb','<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'],
+    ['total','Total invertido',numSpan('kpi-total',totalInvertido,'cop'),'#111827','#e8eefb','<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'],
     ['capital','Capital',numSpan('kpi-capital',totalCapital,'cop'),'var(--text)','var(--bg2)','<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>'],
     ['costo','Costo unitario',numSpan('kpi-costo',p.costoUnitarioActual,'cop'),'var(--text)','var(--bg2)','<path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>'],
     ['recuperado','Recuperado',numSpan('kpi-recuperado',p.totalRecuperado,'cop'),'var(--green)','var(--green-light)','<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>'],
@@ -6147,7 +6185,7 @@ function renderVentasTablaHTML(p, invId) {
           <th>Fecha</th><th>Cantidad</th><th>Precio unit.</th><th>Total</th><th>Ganancia</th>
           <th>ID de venta</th>
           <th>Observación</th>
-          <th id="th-estado">${renderThEstadoHTML(invId)}</th>
+          <th id="th-estado" data-label="Estado">${renderThEstadoHTML(invId)}</th>
           <th></th>
         </tr></thead>
         <tbody id="vh-tbody">${filasHtml}</tbody>
@@ -6674,7 +6712,7 @@ function editarVentaInv(ventaId, invId) {
           </div>
           <div class="form-group"><label style="display:flex;align-items:flex-end;min-height:26px;">Modo de precio</label>
             <div style="display:flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;height:38px;">
-              <button type="button" id="fv-modo-unitario" onclick="setModoPrecioVenta('unitario')" style="flex:1;border:none;font-size:.72rem;font-weight:600;cursor:default;background:#0f2d6b;color:#fff;">Por unidad</button>
+              <button type="button" id="fv-modo-unitario" onclick="setModoPrecioVenta('unitario')" style="flex:1;border:none;font-size:.72rem;font-weight:600;cursor:default;background:#111827;color:#fff;">Por unidad</button>
               <button type="button" id="fv-modo-total" onclick="setModoPrecioVenta('total')" style="flex:1;border:none;border-left:1px solid var(--border);font-size:.72rem;font-weight:600;cursor:default;background:none;color:var(--muted);">Total venta</button>
             </div>
           </div>
@@ -6848,7 +6886,7 @@ function openModalRenovarStock(invId) {
           </div>
           <div class="form-group"><label>Modo de precio</label>
             <div style="display:flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;height:38px;">
-              <button type="button" id="rs-modo-unitario" onclick="setModoPrecioRenovar('unitario')" style="flex:1;border:none;font-size:.72rem;font-weight:600;cursor:default;background:#0f2d6b;color:#fff;">Por unidad</button>
+              <button type="button" id="rs-modo-unitario" onclick="setModoPrecioRenovar('unitario')" style="flex:1;border:none;font-size:.72rem;font-weight:600;cursor:default;background:#111827;color:#fff;">Por unidad</button>
               <button type="button" id="rs-modo-total" onclick="setModoPrecioRenovar('total')" style="flex:1;border:none;border-left:1px solid var(--border);font-size:.72rem;font-weight:600;cursor:default;background:none;color:var(--muted);">Total compra</button>
             </div>
           </div>
@@ -6906,9 +6944,9 @@ function setModoPrecioRenovar(modo) {
   const btnU = document.getElementById('rs-modo-unitario');
   const btnT = document.getElementById('rs-modo-total');
   if (btnU && btnT) {
-    btnU.style.background = modo==='unitario' ? '#0f2d6b' : 'none';
+    btnU.style.background = modo==='unitario' ? '#111827' : 'none';
     btnU.style.color      = modo==='unitario' ? '#fff' : 'var(--muted)';
-    btnT.style.background = modo==='total' ? '#0f2d6b' : 'none';
+    btnT.style.background = modo==='total' ? '#111827' : 'none';
     btnT.style.color      = modo==='total' ? '#fff' : 'var(--muted)';
   }
   const label = document.getElementById('rs-precio-label');
@@ -7104,7 +7142,7 @@ function editarRenovacionStock(renId, invId) {
           </div>
           <div class="form-group"><label>Modo de precio</label>
             <div style="display:flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;height:38px;">
-              <button type="button" id="rs-modo-unitario" onclick="setModoPrecioRenovar('unitario')" style="flex:1;border:none;font-size:.72rem;font-weight:600;cursor:default;background:#0f2d6b;color:#fff;">Por unidad</button>
+              <button type="button" id="rs-modo-unitario" onclick="setModoPrecioRenovar('unitario')" style="flex:1;border:none;font-size:.72rem;font-weight:600;cursor:default;background:#111827;color:#fff;">Por unidad</button>
               <button type="button" id="rs-modo-total" onclick="setModoPrecioRenovar('total')" style="flex:1;border:none;border-left:1px solid var(--border);font-size:.72rem;font-weight:600;cursor:default;background:none;color:var(--muted);">Total compra</button>
             </div>
           </div>
@@ -7760,7 +7798,7 @@ function openModalBilletera(id=null) {
   mo.innerHTML = `
     <div class="modal" style="max-width:440px;width:100%;">
       <div class="modal-title" style="display:flex;align-items:center;gap:10px;padding:20px 24px;">
-        <div style="width:36px;height:36px;background:#0f2d6b;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <div style="width:36px;height:36px;background:#111827;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
         </div>
         <div>
@@ -7807,7 +7845,7 @@ function openModalBilletera(id=null) {
       </div>
       <div class="modal-actions" style="padding:16px 24px;gap:10px;">
         <button class="btn btn-ghost" onclick="closeModal('modal-billetera')" style="flex:1;">Cancelar</button>
-        <button onclick="guardarBilletera('${id||''}')" style="flex:2;background:#0f2d6b;color:#fff;border:none;border-radius:var(--radius-sm);padding:12px;font-size:.92rem;font-weight:700;cursor:default;">
+        <button onclick="guardarBilletera('${id||''}')" style="flex:2;background:#111827;color:#fff;border:none;border-radius:var(--radius-sm);padding:12px;font-size:.92rem;font-weight:700;cursor:default;">
           ${b?'Guardar cambios':'Crear billetera'}
         </button>
       </div>
@@ -8621,7 +8659,7 @@ function abrirEditarMov(tipo, id) {
   if (!item) return;
 
   const esIng = tipo === 'ingreso';
-  const color = esIng ? '#0f2d6b' : '#7f0000';
+  const color = esIng ? '#111827' : '#7f0000';
   const flechaSVG = esIng
     ? '<line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>'
     : '<line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>';
@@ -8887,10 +8925,9 @@ function renderRecordatorios() {
             ${estadoBadge}
           </div>
           <!-- Fecha + hora -->
-          <div style="font-size:.78rem;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            ${formatFechaLarga(r.fecha)}
-            ${r.hora ? `<span>·</span><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${r.hora}` : ''}
+          <div style="font-size:.78rem;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>${_fechaCortaPDF(r.fecha)}${r.hora ? ' · ' + r.hora : ''}</span>
           </div>
           ${r.nota ? `<div style="font-size:.75rem;color:var(--muted);margin-top:4px;">${r.nota}</div>` : ''}
         </div>
@@ -10094,24 +10131,26 @@ function drawRepBarChart(datos) {
 
   const maxVal = Math.max(...datos.map(d => Math.max(d.totalIng, d.totalGas)), 1);
   const barH   = 140;
-  const barW   = Math.max(28, Math.min(48, Math.floor((container.clientWidth || 320) / (datos.length * 2.5))));
-  const gap    = Math.round(barW * 0.4);
-  const groupW = barW * 2 + gap + 8;
-  const totalW = Math.max(container.clientWidth || 320, datos.length * groupW + 40);
+  // El gráfico siempre cabe en el ancho disponible (antes en el celular se
+  // salía por la derecha y no se veían los últimos meses).
+  const totalW = Math.max(240, container.clientWidth || 320);
+  const groupW = (totalW - 40) / datos.length;
+  const barW   = Math.max(6, Math.min(48, Math.floor((groupW - 8) / 2.4)));
+  const gap    = Math.max(2, Math.round(barW * 0.4));
   const labelH = 28;
   const totalH = barH + labelH + 24;
 
-  let svg = `<svg width="${totalW}" height="${totalH}" xmlns="http://www.w3.org/2000/svg" style="display:block;">`;
+  let svg = `<svg width="100%" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}" xmlns="http://www.w3.org/2000/svg" style="display:block;">`;
 
   datos.forEach((d, i) => {
-    const x = 20 + i * groupW;
+    const x = 20 + i * groupW + (groupW - (barW * 2 + gap)) / 2;
     const hIng = d.totalIng > 0 ? Math.max(3, Math.round(d.totalIng / maxVal * barH)) : 0;
     const hGas = d.totalGas > 0 ? Math.max(3, Math.round(d.totalGas / maxVal * barH)) : 0;
     const hBal = Math.abs(d.balance) > 0 ? Math.max(2, Math.round(Math.abs(d.balance) / maxVal * barH)) : 0;
     const balColor = d.balance >= 0 ? '#059669' : '#dc2626';
 
     // Barra ingresos
-    svg += `<rect x="${x}" y="${barH - hIng + 8}" width="${barW}" height="${hIng}" rx="3" fill="#0f2d6b" opacity=".85"/>`;
+    svg += `<rect x="${x}" y="${barH - hIng + 8}" width="${barW}" height="${hIng}" rx="3" fill="#111827" opacity=".85"/>`;
     // Barra gastos
     svg += `<rect x="${x + barW + gap}" y="${barH - hGas + 8}" width="${barW}" height="${hGas}" rx="3" fill="#dc2626" opacity=".75"/>`;
     // Línea balance
@@ -10538,3 +10577,39 @@ window.addEventListener('load', () => { updateMovFABVisibility(); updateMovResum
     btn._ultimoToque = ahora;
   }, true);
 })();
+
+
+/* ============================================================
+   TABLAS EN CELULAR
+   En pantallas angostas cada fila de una tabla se muestra como una
+   tarjeta con "etiqueta: valor". Aquí se copia el título de cada
+   columna a sus celdas (data-label) para que el CSS pueda mostrarlo.
+   ============================================================ */
+function etiquetarTablas(root) {
+  (root || document).querySelectorAll('table.data-table').forEach(tabla => {
+    // Solo el texto propio del encabezado (algunos traen menús de filtro dentro)
+    const ths = [...tabla.querySelectorAll('thead th')].map(th =>
+      th.dataset.label ?? [...th.childNodes].filter(n => n.nodeType === 3 || (n.nodeType === 1 && /^(SPAN|B|STRONG)$/.test(n.tagName) && !n.querySelector('button,select,input')))
+        .map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim().slice(0, 24));
+    if (!ths.length) return;
+    tabla.querySelectorAll('tbody tr').forEach(tr => {
+      let col = 0;
+      [...tr.children].forEach(td => {
+        if (!td.hasAttribute('data-label')) td.setAttribute('data-label', ths[col] || '');
+        col += Number(td.getAttribute('colspan') || 1);
+      });
+    });
+  });
+}
+(function () {
+  let pendiente = false;
+  const obs = new MutationObserver(() => {
+    if (pendiente) return; pendiente = true;
+    requestAnimationFrame(() => { pendiente = false; etiquetarTablas(); });
+  });
+  const iniciar = () => { etiquetarTablas(); obs.observe(document.body, { childList: true, subtree: true }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();
+
+// Al girar el teléfono o cambiar el tamaño, el gráfico de Reportes se ajusta al nuevo ancho
+window.addEventListener('resize', (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => { if (STATE.currentPage === 'reportes' && typeof renderReportes === 'function') renderReportes(); }, 250); }; })());

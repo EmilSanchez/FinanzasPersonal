@@ -1113,7 +1113,7 @@ canvas { max-width: 100%; display: block; }
   transition: background .15s;
   flex-shrink: 0;
 }
-.mov-btn-ingreso { background: #0f2d6b; box-shadow: 0 2px 8px rgba(15,45,107,.35); }
+.mov-btn-ingreso { background: #111827; box-shadow: 0 2px 8px rgba(17,24,39,.35); }
 .mov-btn-ingreso:hover { background: #0a1f4e; }
 .mov-btn-gasto   { background: #7f0000; box-shadow: 0 2px 8px rgba(127,0,0,.35); }
 .mov-btn-gasto:hover   { background: #5c0000; }
@@ -1400,7 +1400,7 @@ input:hover, select:hover, textarea:hover, label:hover { filter: none; }
 }
 .bill-bar-btn-pri {
   border: none;
-  background: #0f2d6b; color: #fff;
+  background: #111827; color: #fff;
 }
 @media (min-width: 600px) {
   .bill-bar-btns { flex-direction: row; }
