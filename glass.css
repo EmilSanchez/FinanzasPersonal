@@ -498,7 +498,6 @@ button[style*="background:#0f2d6b"], button[style*="background: #0f2d6b"] {
    AJUSTES DE MÓDULOS
    ============================================================ */
 /* Todo lo que se puede tocar debe parecerlo */
-button, [onclick], select, label[for], .drawer-item, .qs-item { cursor: pointer !important; }
 input[type="text"], input[type="number"], input[type="password"], textarea { cursor: text !important; }
 
 /* Entrada de página: suave y nunca deja el contenido invisible */
@@ -508,7 +507,6 @@ input[type="text"], input[type="number"], input[type="password"], textarea { cur
 /* Deudas: tarjetas con ancho mínimo cómodo (antes se aplastaban en 3 columnas) */
 #deudas-lista { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)) !important; gap: 16px; }
 @media (max-width: 640px) { #deudas-lista { grid-template-columns: 1fr !important; } }
-.debt-card > div:first-child, .prestamo-card > div:first-child { cursor: pointer !important; }
 
 /* Pendientes: la fecha límite lleva su etiqueta */
 .pend-fecha-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); font-weight: 600; }
@@ -658,7 +656,6 @@ input:focus, select:focus, textarea:focus { border-color: rgba(17, 24, 39, .35) 
 #inv-tabla th:first-child, #inv-tabla td:first-child { padding-left: 20px !important; }
 #inv-tabla th:last-child, #inv-tabla td:last-child { padding-right: 16px !important; }
 #inv-tabla .num { text-align: right; }
-#inv-tabla tbody tr:hover { background: #f9fafb !important; }
 #inv-tabla-wrap { overflow-x: visible !important; }
 .invt-nombre { font-weight: 600; font-size: .88rem; color: var(--text); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .invt-sub { font-size: .72rem; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
@@ -861,3 +858,39 @@ body:has(.main.nav-cargando) #nav-loader span:nth-child(3) { animation: aniPunto
   #page-dashboard { padding-bottom: 0 !important; }
   #dash-recent-card { margin-bottom: 0 !important; }
 }
+
+/* ============================================================
+   CURSOR: siempre la flecha (en los campos de texto, la barra para escribir)
+   ============================================================ */
+*, *::before, *::after { cursor: default !important; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="color"]):not([type="file"]),
+textarea, [contenteditable="true"] { cursor: text !important; }
+
+/* ============================================================
+   FILAS DE TABLAS: resaltado uniforme y suave al pasar el mouse
+   Antes unas celdas cambiaban de color y otras no (manchas).
+   ============================================================ */
+.data-table tbody tr td, #inv-tabla tbody tr td { transition: background-color .35s var(--ease-suave); }
+.data-table tbody tr:hover td, #inv-tabla tbody tr:hover td, #admusr-tabla tbody tr:hover td { background: #f7f7f8 !important; }
+.data-table tbody tr:hover, #inv-tabla tbody tr:hover { background: transparent !important; }
+@media (max-width: 768px) { .data-table tbody tr:hover td { background: transparent !important; } }
+
+/* ============================================================
+   TRANSICIÓN ENTRE MÓDULOS: tres puntos que giran formando un círculo
+   Se persiguen unos a otros: se juntan y se separan mientras giran.
+   ============================================================ */
+#nav-loader { width: 34px; height: 34px; gap: 0; display: block; }
+#nav-loader span { position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; transform: rotate(0deg) translateY(-12px); }
+body:has(.main.nav-cargando) #nav-loader span:nth-child(1),
+body:has(.main.nav-cargando) #nav-loader span:nth-child(2),
+body:has(.main.nav-cargando) #nav-loader span:nth-child(3) { animation: aniOrbita 1.2s cubic-bezier(.55, .1, .45, .9) infinite; }
+body:has(.main.nav-cargando) #nav-loader span:nth-child(2) { animation-delay: -.13s; opacity: .7; }
+body:has(.main.nav-cargando) #nav-loader span:nth-child(3) { animation-delay: -.26s; opacity: .4; }
+@keyframes aniOrbita { from { transform: rotate(0deg) translateY(-12px); } to { transform: rotate(360deg) translateY(-12px); } }
+/* Sin oscurecer la fila entera con un filtro (eso hacía el gris pesado) */
+.data-table tbody tr:hover, #inv-tabla tbody tr:hover, #inv-tbody tr:hover { filter: none !important; }
+/* Hover general de botones: antes oscurecía de golpe cualquier botón o zona
+   clicable (filas, tarjetas…). Ahora solo los botones, apenas y con fundido. */
+[onclick]:hover, [role="button"]:hover { filter: none !important; }
+button:not(:disabled) { transition-property: transform, background-color, box-shadow, color, border-color, opacity, filter !important; }
+button:not(:disabled):not(.nav-btn):not(.bnav-btn):not(.drawer-item):not(.qs-item):not(.dash-kpi):hover { filter: brightness(.96) !important; }
