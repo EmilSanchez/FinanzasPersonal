@@ -482,7 +482,7 @@ const app=initializeApp(CFG),db=getFirestore(app),auth=getAuth(app);
 async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');}
 
 const SK='fp_session',SM=30*60*1000;
-try{const r=localStorage.getItem(SK);if(r){const s=JSON.parse(r);if(Date.now()-s.ts<SM){window.location.replace('index.html');}}}catch(e){}
+try{const r=localStorage.getItem(SK);if(r){const s=JSON.parse(r);const exp=('exp' in s)?s.exp:s.ts+SM;if(exp===null||Date.now()<exp){window.location.replace('index.html');}}}catch(e){}
 
 let usuarios=[],buf='';
 
@@ -555,7 +555,7 @@ async function registrarIngreso(selUser){
     const ahora = new Date().toISOString();
     const ref = selUser ? doc(db,'usuarios',selUser.id) : doc(db,'config','app');
     const historialPrevio = selUser ? (selUser.historialIngresos||[]) : ((await getDoc(ref).catch(()=>null))?.data()?.historialIngresos||[]);
-    const historial = [...historialPrevio, ahora].slice(-15);
+    const historial = [...historialPrevio, ahora].slice(-200);
     await setDoc(ref, { ultimoIngreso: ahora, historialIngresos: historial }, { merge: true });
   }catch(e){ console.warn('No se pudo registrar el ingreso:', e.message); }
 }
@@ -610,7 +610,10 @@ window.psubmit=async function(){
   const nombre=quien.admin?adminPerfilNombre:(quien.user.perfilNombre||quien.user.nombre);
   mostrarBienvenida(String(nombre||'').split(' ')[0],quien.admin?adminPerfilFoto:(quien.user.perfilFoto||''),quien.admin?adminUltimoIngreso:quien.user.ultimoIngreso);
   const su=quien.admin?{isAdmin:true}:{id:quien.user.id,nombre:quien.user.nombre,isAdmin:false};
-  localStorage.setItem(SK,JSON.stringify({ts:Date.now(),user:su}));
+  // Duración elegida por esta persona en este dispositivo (minutos; 0 = nunca)
+  const durG=localStorage.getItem('fp_sesion_dur_'+(quien.admin?'admin':quien.user.id));
+  const dur=durG===null?30:Number(durG);
+  localStorage.setItem(SK,JSON.stringify({ts:Date.now(),dur,exp:dur>0?Date.now()+dur*60000:null,user:su}));
   // Registrar el ingreso sin hacer esperar más de 1,5 s
   // Se deja ver el saludo (mín. 1,1 s) sin hacer esperar más de 1,5 s
   await Promise.all([new Promise(r=>setTimeout(r,1100)),Promise.race([registrarIngreso(quien.admin?null:quien.user),new Promise(r=>setTimeout(r,1500))])]);

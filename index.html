@@ -38,7 +38,9 @@
     const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) { window.location.replace('login.html'); return; }
     const session = JSON.parse(raw);
-    if ((Date.now() - session.ts) >= SESSION_MS) {
+    // "exp": vencimiento elegido por el usuario (null = nunca). Sesiones antiguas: ts + 30 min.
+    const exp = ('exp' in session) ? session.exp : session.ts + SESSION_MS;
+    if (exp !== null && Date.now() >= exp) {
       localStorage.removeItem(SESSION_KEY);
       window.location.replace('login.html');
       return;
@@ -1484,7 +1486,7 @@
                 <div class="cfg-perfil-info">
                   <div class="cfg-perfil-nombre" id="cfg-perfil-nombre">Mi perfil</div>
                   <div class="cfg-perfil-rol"><span class="cfg-rol-chip" id="cfg-perfil-rol">Administrador</span>
-                    <span class="cfg-sesion"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Sesión activa · expira en <strong id="config-session-timer">—</strong></span></div>
+                    <span class="cfg-sesion"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span id="config-session-pre">Sesión activa · expira en </span><strong id="config-session-timer">—</strong></span></div>
                 </div>
               </div>
               <div class="cfg-campo">
@@ -1493,6 +1495,20 @@
                   <input type="text" id="config-nombre-input" class="form-control" placeholder="Tu nombre...">
                   <button onclick="guardarNombrePerfil()" class="btn btn-primary">Guardar</button>
                 </div>
+              </div>
+            </div>
+
+            <!-- Cierre automático de la sesión -->
+            <div class="cfg-card cfg-sesion-card">
+              <div class="cfg-card-tit">Cierre automático de sesión</div>
+              <div class="cfg-sesion-fila">
+                <span class="cfg-accion-ico"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                <span class="cfg-accion-txt"><span class="cfg-accion-t">Cerrar la sesión después de</span>
+                  <span class="cfg-accion-s">Si estás usando el sistema cuando faltan 5 minutos, se suman 10 minutos más.</span></span>
+                <select id="cfg-sesion-dur" class="form-control" onchange="cambiarDuracionSesion(this.value)">
+                  <option value="15">15 minutos</option><option value="30">30 minutos</option><option value="60">1 hora</option>
+                  <option value="120">2 horas</option><option value="240">4 horas</option><option value="480">8 horas</option><option value="0">Nunca</option>
+                </select>
               </div>
             </div>
 
@@ -1523,8 +1539,16 @@
               <div class="cfg-ing-head">
                 <div>
                   <div class="cfg-card-tit" style="margin:0;">Mis ingresos al sistema</div>
-                  <div class="cfg-ing-sub">Último ingreso: <strong id="config-mi-ultimo-ingreso">—</strong></div>
+                  <div class="cfg-ing-sub">Último ingreso: <strong id="config-mi-ultimo-ingreso">—</strong> · <span id="cfg-ing-conteo"></span></div>
                 </div>
+              </div>
+              <div class="cfg-ing-filtros">
+                <button class="cfg-ing-chip on" data-f="todos" onclick="filtrarMisIngresos('todos')">Todos</button>
+                <button class="cfg-ing-chip" data-f="hoy" onclick="filtrarMisIngresos('hoy')">Hoy</button>
+                <button class="cfg-ing-chip" data-f="7" onclick="filtrarMisIngresos('7')">7 días</button>
+                <button class="cfg-ing-chip" data-f="30" onclick="filtrarMisIngresos('30')">30 días</button>
+                <input type="date" id="cfg-ing-fecha" class="cfg-ing-fecha" title="Ver un día concreto"
+                  onchange="if(this.value){filtrarMisIngresos('dia', this.value);document.querySelectorAll('.cfg-ing-chip').forEach(c=>c.classList.remove('on'));}else{filtrarMisIngresos('todos');}">
               </div>
               <div id="config-mis-ingresos-lista" class="cfg-ing-lista">
                 <p style="color:var(--muted);font-size:.85rem;">Cargando...</p>

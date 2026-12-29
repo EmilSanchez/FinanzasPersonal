@@ -870,8 +870,23 @@ async function sha256(text) {
 }
 
 const SESSION_KEY = 'fp_session';
-const SESSION_MS  = 30 * 60 * 1000;
+const SESSION_MS  = 30 * 60 * 1000; // duración por defecto
 let _sessionTimer = null;
+
+// ── Duración de la sesión elegida por cada persona (en minutos; 0 = nunca) ──
+// Se guarda en este dispositivo, por usuario. El login la usa para fijar el
+// vencimiento (campo "exp" de la sesión).
+const SESION_OPCIONES = [[15, '15 minutos'], [30, '30 minutos'], [60, '1 hora'], [120, '2 horas'], [240, '4 horas'], [480, '8 horas'], [0, 'Nunca']];
+function _sesionDurKey() { const u = window.__CURRENT_USER; return 'fp_sesion_dur_' + (u && !u.isAdmin ? u.id : 'admin'); }
+function sesionDuracionMin() { const v = localStorage.getItem(_sesionDurKey()); return v === null ? 30 : Number(v); }
+
+function _leerSesion() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { return null; } }
+// Momento en que vence (ms) o null si nunca vence. Sesiones antiguas: ts + 30 min.
+function sesionVence(sess) {
+  if (!sess) return 0;
+  if ('exp' in sess) return sess.exp === null ? null : Number(sess.exp);
+  return Number(sess.ts || 0) + SESSION_MS;
+}
 
 function sessionClear() {
   localStorage.removeItem(SESSION_KEY);
@@ -880,27 +895,63 @@ function sessionClear() {
 
 function _scheduleSessionExpiry() {
   clearTimeout(_sessionTimer);
-  const raw = localStorage.getItem(SESSION_KEY);
-  if (!raw) return;
-  const { ts } = JSON.parse(raw);
-  const remaining = SESSION_MS - (Date.now() - ts);
+  const sess = _leerSesion();
+  if (!sess) return;
+  const exp = sesionVence(sess);
+  if (exp === null) return; // "Nunca"
+  // Se revisa de nuevo al vencer: puede haberse extendido (actividad u otra pestaña)
   _sessionTimer = setTimeout(() => {
-    sessionClear();
-    window.location.replace('login.html');
-  }, Math.max(remaining, 0));
+    const ahora = _leerSesion(); const e = sesionVence(ahora);
+    if (!ahora || (e !== null && Date.now() >= e)) { sessionClear(); window.location.replace('login.html'); }
+    else _scheduleSessionExpiry();
+  }, Math.min(Math.max(exp - Date.now(), 0), 2147483000));
 }
+
+function cambiarDuracionSesion(min) {
+  min = Number(min);
+  localStorage.setItem(_sesionDurKey(), String(min));
+  const sess = _leerSesion() || {};
+  sess.dur = min;
+  sess.exp = min > 0 ? Date.now() + min * 60000 : null;
+  localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+  _scheduleSessionExpiry(); sessionUpdateTimer();
+  toast(min > 0 ? `La sesión se cerrará tras ${SESION_OPCIONES.find(o => o[0] === min)[1]}` : 'La sesión no se cerrará automáticamente', 'success');
+}
+
+// ── Si estás usando el sistema cuando la sesión está por vencer, se alarga ──
+// Cuando faltan 5 minutos o menos y hubo actividad en los últimos 5 minutos,
+// se suman 10 minutos, para no cortar algo que se esté haciendo.
+let _ultimaActividad = Date.now();
+['pointerdown', 'keydown', 'input', 'wheel', 'touchstart'].forEach(ev =>
+  window.addEventListener(ev, () => { _ultimaActividad = Date.now(); }, { passive: true, capture: true }));
+function _revisarExtensionSesion() {
+  const sess = _leerSesion(); if (!sess) return;
+  const exp = sesionVence(sess); if (exp === null) return;
+  const resta = exp - Date.now();
+  if (resta > 0 && resta <= 5 * 60000 && Date.now() - _ultimaActividad <= 5 * 60000) {
+    sess.exp = exp + 10 * 60000;
+    localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+    _scheduleSessionExpiry();
+    if (typeof toast === 'function') toast('Sesión extendida 10 minutos porque estás usando el sistema', 'info');
+  }
+}
+setInterval(_revisarExtensionSesion, 20000);
 
 function sessionUpdateTimer() {
   const el = document.getElementById('config-session-timer');
   if (!el) return;
-  const raw = localStorage.getItem(SESSION_KEY);
-  if (!raw) { el.textContent = '—'; return; }
-  const { ts } = JSON.parse(raw);
-  const rem = SESSION_MS - (Date.now() - ts);
+  const sess = _leerSesion();
+  if (!sess) { el.textContent = '—'; return; }
+  const exp = sesionVence(sess);
+  const pre = document.getElementById('config-session-pre');
+  if (exp === null) { if (pre) pre.textContent = 'Sesión activa · '; el.textContent = 'sin cierre automático'; return; }
+  if (pre) pre.textContent = 'Sesión activa · expira en ';
+  const rem = exp - Date.now();
   if (rem <= 0) { el.textContent = 'expirada'; return; }
-  const m = Math.floor(rem / 60000);
-  const s = Math.floor((rem % 60000) / 1000);
-  el.textContent = `${m}:${String(s).padStart(2,'0')}`;
+  const h = Math.floor(rem / 3600000), m = Math.floor((rem % 3600000) / 60000), sec = Math.floor((rem % 60000) / 1000);
+  el.textContent = h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
+  const sel = document.getElementById('cfg-sesion-dur');
+  if (sel && document.activeElement !== sel && sel.value !== String(sesionDuracionMin())) sel.value = String(sesionDuracionMin());
 }
 
 
@@ -9529,7 +9580,7 @@ async function renderMisIngresos() {
   const ultimoEl = document.getElementById('config-mi-ultimo-ingreso');
   if (!section) return;
   section.style.display = '';
-  if (lista) lista.innerHTML = '<p style="color:var(--muted);font-size:.85rem;">Cargando...</p>';
+  if (lista) lista.innerHTML = '<p style="color:var(--muted);font-size:.85rem;padding:12px;">Cargando...</p>';
 
   const u = window.__CURRENT_USER;
   let historial = [];
@@ -9544,32 +9595,62 @@ async function renderMisIngresos() {
     }
   } catch (e) { console.warn('No se pudo cargar el historial de ingresos:', e); }
 
-  historial = [...historial].reverse(); // más reciente primero
-  if (ultimoEl) ultimoEl.textContent = historial.length ? tiempoRelativo(historial[0]) : 'Nunca';
+  window._misIngresos = [...historial].reverse(); // más reciente primero
+  if (ultimoEl) ultimoEl.textContent = window._misIngresos.length ? tiempoRelativo(window._misIngresos[0]) : 'Nunca';
+  pintarMisIngresos();
+}
+
+// Filtro del historial: todos, hoy, 7 días, 30 días o un día concreto
+function filtrarMisIngresos(tipo, valor) {
+  window._misIngFiltro = { tipo, valor };
+  document.querySelectorAll('.cfg-ing-chip').forEach(c => c.classList.toggle('on', c.dataset.f === tipo));
+  const fecha = document.getElementById('cfg-ing-fecha');
+  if (fecha && tipo !== 'dia') fecha.value = '';
+  pintarMisIngresos();
+}
+
+function pintarMisIngresos() {
+  const lista = document.getElementById('config-mis-ingresos-lista');
+  const info = document.getElementById('cfg-ing-conteo');
   if (!lista) return;
-  if (!historial.length) {
-    lista.innerHTML = '<p style="color:var(--muted);font-size:.82rem;text-align:center;padding:12px;">Sin registros de ingreso todavía.</p>';
-    return;
-  }
-  // «Jueves 24 de diciembre a las 9:25 a. m.», agrupado por día
+  const todos = window._misIngresos || [];
+  const f = window._misIngFiltro || { tipo: 'todos' };
+  const ahora = new Date();
+  const inicioHoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate()).getTime();
+  const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const filtrados = todos.filter(h => {
+    const d = new Date(h); if (isNaN(d)) return false;
+    if (f.tipo === 'hoy') return d.getTime() >= inicioHoy;
+    if (f.tipo === '7') return d.getTime() >= inicioHoy - 6 * 864e5;
+    if (f.tipo === '30') return d.getTime() >= inicioHoy - 29 * 864e5;
+    if (f.tipo === 'dia') return ymd(d) === f.valor;
+    return true;
+  });
+  if (info) info.textContent = `${filtrados.length} ${filtrados.length === 1 ? 'ingreso' : 'ingresos'}`;
+  if (!todos.length) { lista.innerHTML = '<p class="cfg-ing-vacio">Sin registros de ingreso todavía.</p>'; return; }
+  if (!filtrados.length) { lista.innerHTML = '<p class="cfg-ing-vacio">No hay ingresos en esa fecha.</p>'; return; }
+
+  // «Jueves 24 de diciembre a las 9:25 a. m.»
   const ICO_ENTRADA = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>';
-  const hoyS = new Date().toDateString(), ayerS = new Date(Date.now() - 864e5).toDateString();
-  lista.innerHTML = historial.slice(0, 15).map((h, i) => {
+  const hoyS = ahora.toDateString(), ayerS = new Date(Date.now() - 864e5).toDateString();
+  const actual = todos[0];
+  lista.innerHTML = filtrados.map(h => {
     const d = new Date(h);
-    if (isNaN(d)) return '';
     let dia = d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
     dia = dia.charAt(0).toUpperCase() + dia.slice(1);
-    if (d.getFullYear() !== new Date().getFullYear()) dia += ' de ' + d.getFullYear();
+    if (d.getFullYear() !== ahora.getFullYear()) dia += ' de ' + d.getFullYear();
     const etiqueta = d.toDateString() === hoyS ? 'Hoy' : d.toDateString() === ayerS ? 'Ayer' : '';
     const hora = d.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
+    const esActual = h === actual;
     return `
-    <div class="cfg-ing-fila${i === 0 ? ' actual' : ''}">
+    <div class="cfg-ing-fila${esActual ? ' actual' : ''}">
       <span class="cfg-ing-ico">${ICO_ENTRADA}</span>
       <span class="cfg-ing-txt"><span class="cfg-ing-t">${dia} a las ${hora}</span>
-        <span class="cfg-ing-s">${i === 0 ? 'Sesión actual · ' : ''}${tiempoRelativo(h)}</span></span>
+        <span class="cfg-ing-s">${esActual ? 'Sesión actual · ' : ''}${tiempoRelativo(h)}</span></span>
       ${etiqueta ? `<span class="cfg-ing-rel">${etiqueta}</span>` : ''}
     </div>`;
   }).join('');
+  lista.scrollTop = 0;
 }
 
 function abrirModalNuevoUsuario() {

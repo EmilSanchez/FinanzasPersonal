@@ -1039,3 +1039,21 @@ button:not(:disabled):not(.nav-btn):not(.bnav-btn):not(.drawer-item):not(.qs-ite
   .cfg-ing-t { white-space: normal; }
   .cfg-ing-rel { display: none !important; }
 }
+
+/* Cierre automático de sesión */
+.cfg-sesion-fila { display: flex; align-items: center; gap: 14px; }
+.cfg-sesion-fila select { width: auto; min-width: 140px; height: 40px; border-radius: 10px !important; flex-shrink: 0; }
+@media (max-width: 520px) { .cfg-sesion-fila { flex-wrap: wrap; } .cfg-sesion-fila select { width: 100%; } }
+
+/* Historial de ingresos: filtros y altura fija con desplazamiento propio */
+.cfg-ing-filtros { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 12px 4px; }
+.cfg-ing-chip { height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(17, 24, 39, .1); background: #fff;
+  font-size: .78rem; font-weight: 600; color: #4b5563; transition: background-color .25s ease, color .25s ease, border-color .25s ease; }
+.cfg-ing-chip:hover { background: #f7f7f8; }
+.cfg-ing-chip.on { background: #111827; color: #fff; border-color: #111827; }
+.cfg-ing-fecha { height: 30px; margin-left: auto; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(17, 24, 39, .1);
+  font: inherit; font-size: .78rem; color: #374151; background: #fff; }
+.cfg-ing-lista { max-height: 420px !important; min-height: 0 !important; overflow-y: auto !important; overscroll-behavior: contain; }
+@media (max-width: 768px) { .cfg-ing-lista { max-height: 360px !important; } .cfg-ing-fecha { margin-left: 0; } }
+.cfg-ing-vacio { color: var(--muted); font-size: .84rem; text-align: center; padding: 28px 12px; }
+.cfg-ing-chip.on, .cfg-ing-chip.on:hover { background: #111827 !important; color: #fff !important; border-color: #111827 !important; filter: none !important; }
