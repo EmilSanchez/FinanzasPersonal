@@ -952,3 +952,108 @@ button:not(:disabled):not(.nav-btn):not(.bnav-btn):not(.drawer-item):not(.qs-ite
 #inv-tab-panel .inv-ventas-table .vh-hora { justify-content: flex-start; }
 .inv-ventas-table .vh-id-cell { justify-content: flex-start; gap: 4px; }
 .inv-ventas-table .vh-id-copiar { padding: 2px 4px !important; overflow: visible !important; text-overflow: clip !important; max-width: none !important; }
+
+/* ============================================================
+   CONFIGURACIÓN: dos columnas en PC (perfil y acciones | ingresos)
+   ============================================================ */
+.cfg-v2 { max-width: 1120px !important; gap: 20px; }
+@media (min-width: 1000px) {
+  .cfg-v2 { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}
+.cfg-v2 .config-col { gap: 20px; }
+.cfg-card {
+  background: #fff; border: 1px solid rgba(17, 24, 39, .07); border-radius: 16px;
+  padding: 22px 24px; box-shadow: 0 1px 2px rgba(17, 24, 39, .04);
+}
+.cfg-card-tit { font-size: .95rem; font-weight: 700; color: var(--text); margin-bottom: 12px; letter-spacing: -.01em; }
+
+/* Perfil */
+.cfg-perfil-top { display: flex; align-items: center; gap: 18px; padding-bottom: 20px; margin-bottom: 18px; border-bottom: 1px solid rgba(17, 24, 39, .06); }
+.cfg-av-wrap { position: relative; flex-shrink: 0; }
+.cfg-av { width: 76px; height: 76px; border-radius: 50%; overflow: hidden; background: #f3f4f6; color: #6b7280;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 4px #fff, 0 0 0 5px rgba(17, 24, 39, .08); }
+.cfg-av img { border-radius: 50%; }
+.cfg-av-btn { position: absolute; right: -2px; bottom: -2px; width: 28px; height: 28px; border-radius: 50%;
+  background: #111827; color: #fff; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; padding: 0; }
+.cfg-perfil-info { min-width: 0; }
+.cfg-perfil-nombre { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cfg-perfil-rol { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 6px; }
+.cfg-rol-chip { font-size: .72rem; font-weight: 700; padding: 3px 9px; border-radius: 6px; background: #f3f4f6; color: #374151; }
+.cfg-sesion { display: inline-flex; align-items: center; gap: 5px; font-size: .78rem; color: var(--muted); }
+.cfg-sesion strong { color: var(--text); }
+.cfg-campo label { display: block; font-size: .78rem; font-weight: 600; color: var(--muted); margin-bottom: 7px; text-transform: none; letter-spacing: 0; }
+.cfg-campo-fila { display: flex; gap: 8px; }
+.cfg-campo-fila .form-control { height: 42px; flex: 1; border-radius: 10px !important; }
+.cfg-campo-fila .btn { height: 42px; border-radius: 10px !important; padding: 0 18px; }
+
+/* Acciones: lista plana con separadores (sin tarjetas redondas dentro de la tarjeta) */
+.cfg-acciones { padding: 20px 12px 10px; }
+.cfg-acciones .cfg-card-tit { padding: 0 12px; }
+.cfg-accion { display: flex; align-items: center; gap: 14px; padding: 13px 12px; border-radius: 10px;
+  transition: background-color .3s var(--ease-suave, ease); }
+.cfg-accion + .cfg-accion { box-shadow: 0 -1px 0 rgba(17, 24, 39, .06); }
+.cfg-accion:hover { background: #f7f7f8; }
+.cfg-accion:hover + .cfg-accion, .cfg-accion:hover { box-shadow: none; }
+.cfg-accion-ico { width: 36px; height: 36px; border-radius: 10px; background: #f3f4f6; color: #111827; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; }
+.cfg-accion-ico svg { width: 18px; height: 18px; }
+.cfg-accion-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cfg-accion-t { font-size: .9rem; font-weight: 600; color: var(--text); }
+.cfg-accion-s { font-size: .76rem; color: var(--muted); margin-top: 1px; }
+.cfg-chev { color: #9ca3af; flex-shrink: 0; transition: transform .3s var(--ease-suave, ease); }
+.cfg-accion:hover .cfg-chev { transform: translateX(2px); color: #6b7280; }
+
+/* Ingresos al sistema */
+.cfg-ingresos { padding: 22px 12px 12px; }
+.cfg-ing-head { padding: 0 12px 6px; }
+.cfg-ing-sub { font-size: .8rem; color: var(--muted); margin-top: 3px; }
+.cfg-ing-sub strong { color: var(--text); }
+.cfg-ing-dia { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: #9ca3af; padding: 16px 12px 6px; }
+.cfg-ing-dia b { color: #111827; }
+.cfg-ing-fila { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px;
+  transition: background-color .3s var(--ease-suave, ease); }
+.cfg-ing-fila:hover { background: #f7f7f8; }
+.cfg-ing-ico { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  color: #6b7280; background: #f3f4f6; }
+.cfg-ing-fila.actual .cfg-ing-ico { background: #111827; color: #fff; }
+.cfg-ing-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cfg-ing-t { font-size: .86rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cfg-ing-s { font-size: .74rem; color: var(--muted); }
+.cfg-ing-fila.actual .cfg-ing-s { color: #15803d; font-weight: 600; }
+.cfg-ing-rel { font-size: .74rem; color: var(--muted); white-space: nowrap; }
+@media (max-width: 768px) {
+  .cfg-card { padding: 18px; }
+  .cfg-acciones, .cfg-ingresos { padding: 16px 6px 8px; }
+  .cfg-perfil-nombre { font-size: 1.15rem; }
+  .cfg-ing-rel { display: none; }
+}
+.cfg-ing-rel { font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #f3f4f6; color: #374151; }
+.cfg-ing-lista { margin-top: 8px; }
+@media (min-width: 1000px) {
+  .cfg-ing-lista { max-height: calc(100vh - 290px); min-height: 240px; overflow-y: auto; padding-right: 2px; }
+  .cfg-ing-lista::-webkit-scrollbar { width: 6px; }
+  .cfg-ing-lista::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 6px; }
+}
+@media (max-width: 768px) { .cfg-ing-rel { display: inline-block; } }
+@media (max-width: 768px) {
+  .cfg-ing-t { white-space: normal; }
+  .cfg-ing-rel { display: none !important; }
+}
+
+/* Cierre automático de sesión */
+.cfg-sesion-fila { display: flex; align-items: center; gap: 14px; }
+.cfg-sesion-fila select { width: auto; min-width: 140px; height: 40px; border-radius: 10px !important; flex-shrink: 0; }
+@media (max-width: 520px) { .cfg-sesion-fila { flex-wrap: wrap; } .cfg-sesion-fila select { width: 100%; } }
+
+/* Historial de ingresos: filtros y altura fija con desplazamiento propio */
+.cfg-ing-filtros { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 12px 4px; }
+.cfg-ing-chip { height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(17, 24, 39, .1); background: #fff;
+  font-size: .78rem; font-weight: 600; color: #4b5563; transition: background-color .25s ease, color .25s ease, border-color .25s ease; }
+.cfg-ing-chip:hover { background: #f7f7f8; }
+.cfg-ing-chip.on { background: #111827; color: #fff; border-color: #111827; }
+.cfg-ing-fecha { height: 30px; margin-left: auto; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(17, 24, 39, .1);
+  font: inherit; font-size: .78rem; color: #374151; background: #fff; }
+.cfg-ing-lista { max-height: 420px !important; min-height: 0 !important; overflow-y: auto !important; overscroll-behavior: contain; }
+@media (max-width: 768px) { .cfg-ing-lista { max-height: 360px !important; } .cfg-ing-fecha { margin-left: 0; } }
+.cfg-ing-vacio { color: var(--muted); font-size: .84rem; text-align: center; padding: 28px 12px; }
+.cfg-ing-chip.on, .cfg-ing-chip.on:hover { background: #111827 !important; color: #fff !important; border-color: #111827 !important; filter: none !important; }
