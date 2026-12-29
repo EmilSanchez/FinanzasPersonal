@@ -687,12 +687,15 @@ async function cargarPerfil() {
 
   const nameEl = document.getElementById('sidebar-user-name');
   if (nameEl) nameEl.textContent = nombreMostrar;
+  const nomCfg = document.getElementById('cfg-perfil-nombre');
+  if (nomCfg) nomCfg.textContent = nombreMostrar;
 
   // Actualizar rol en sidebar
   const roleEl = document.getElementById('sidebar-user-role');
   if (roleEl) {
     const u = window.__CURRENT_USER;
     roleEl.textContent = (!u || u.isAdmin) ? 'Administrador' : 'Usuario';
+    const rolCfg = document.getElementById('cfg-perfil-rol'); if (rolCfg) rolCfg.textContent = roleEl.textContent;
   }
 
   const inp = document.getElementById('config-nombre-input');
@@ -9548,11 +9551,25 @@ async function renderMisIngresos() {
     lista.innerHTML = '<p style="color:var(--muted);font-size:.82rem;text-align:center;padding:12px;">Sin registros de ingreso todavía.</p>';
     return;
   }
-  lista.innerHTML = historial.slice(0, 10).map((h, i) => `
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;${i>0?'border-top:1px solid var(--border-light);':''}">
-      <span style="font-size:.82rem;color:var(--text);">${fechaHoraCompleta(h)}</span>
-      <span style="font-size:.76rem;color:var(--muted);">${tiempoRelativo(h)}</span>
-    </div>`).join('');
+  // «Jueves 24 de diciembre a las 9:25 a. m.», agrupado por día
+  const ICO_ENTRADA = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>';
+  const hoyS = new Date().toDateString(), ayerS = new Date(Date.now() - 864e5).toDateString();
+  lista.innerHTML = historial.slice(0, 15).map((h, i) => {
+    const d = new Date(h);
+    if (isNaN(d)) return '';
+    let dia = d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+    dia = dia.charAt(0).toUpperCase() + dia.slice(1);
+    if (d.getFullYear() !== new Date().getFullYear()) dia += ' de ' + d.getFullYear();
+    const etiqueta = d.toDateString() === hoyS ? 'Hoy' : d.toDateString() === ayerS ? 'Ayer' : '';
+    const hora = d.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
+    return `
+    <div class="cfg-ing-fila${i === 0 ? ' actual' : ''}">
+      <span class="cfg-ing-ico">${ICO_ENTRADA}</span>
+      <span class="cfg-ing-txt"><span class="cfg-ing-t">${dia} a las ${hora}</span>
+        <span class="cfg-ing-s">${i === 0 ? 'Sesión actual · ' : ''}${tiempoRelativo(h)}</span></span>
+      ${etiqueta ? `<span class="cfg-ing-rel">${etiqueta}</span>` : ''}
+    </div>`;
+  }).join('');
 }
 
 function abrirModalNuevoUsuario() {
