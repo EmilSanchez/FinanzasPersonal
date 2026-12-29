@@ -912,48 +912,28 @@ async function recargarApp() {
 
   const page  = STATE.currentPage || 'dashboard';
   const param = STATE.navParam    || null;
-  const btn   = document.querySelector('[onclick="recargarApp()"]');
-
-  // Deshabilitar el botón visualmente hasta que termine
-  if (btn) {
-    btn.disabled = true;
-    btn.style.opacity = '.45';
-    btn.style.pointerEvents = 'none';
-    btn.style.cursor = 'default';
-  }
-
-  // Mostrar 3 puntitos saltando
-  let dotsEl = null;
-  if (btn) {
-    const svg = btn.querySelector('svg');
-    if (svg) svg.style.display = 'none';
-    dotsEl = document.createElement('span');
-    dotsEl.id = 'reload-dots';
-    dotsEl.innerHTML = `<span class="rdot"></span><span class="rdot"></span><span class="rdot"></span>`;
-    dotsEl.style.cssText = 'display:flex;align-items:center;gap:3px;';
-    btn.appendChild(dotsEl);
-  }
+  // Todos los botones de actualizar (encabezado y otros): el ícono gira suave
+  const btns = [...document.querySelectorAll('[onclick="recargarApp()"]')];
+  const inicio = performance.now();
+  btns.forEach(b => { b.disabled = true; b.classList.add('recargando'); b.setAttribute('aria-busy', 'true'); });
 
   try {
     await loadDb(true);
     renderAllCompleto();
     // Forzar animación de entrada al actualizar
-    const pageEl2 = document.getElementById('page-' + page);
-    if (pageEl2) { pageEl2.classList.remove('page-enter'); void pageEl2.offsetWidth; pageEl2.classList.add('page-enter'); pageEl2.addEventListener('animationend', () => pageEl2.classList.remove('page-enter'), { once: true }); }
     navigate(page, param);
     toast('Datos actualizados ', 'success');
   } catch(e) {
     toast('Error al actualizar', 'error');
   } finally {
-    if (btn) {
-      const svg = btn.querySelector('svg');
-      if (svg) svg.style.display = '';
-      if (dotsEl) dotsEl.remove();
-      btn.disabled = false;
-      btn.style.opacity = '';
-      btn.style.pointerEvents = '';
-      btn.style.cursor = '';
-    }
+    // Que el giro se vea al menos un momento y termine la vuelta en curso (sin cortes)
+    const resto = Math.max(0, 650 - (performance.now() - inicio));
+    setTimeout(() => btns.forEach(b => {
+      const svg = b.querySelector('svg');
+      const fin = () => { b.classList.remove('recargando'); b.disabled = false; b.removeAttribute('aria-busy'); };
+      if (svg && svg.getAnimations && svg.getAnimations().length) svg.addEventListener('animationiteration', fin, { once: true });
+      else fin();
+    }), resto);
     _recargandoApp = false; // vuelve a habilitar el botón para el próximo clic
   }
 }
@@ -1654,7 +1634,16 @@ function renderDashboard() {
   const ayer = new Date(); ayer.setDate(ayer.getDate() - 1);
   const ayerStr = `${ayer.getFullYear()}-${String(ayer.getMonth()+1).padStart(2,'0')}-${String(ayer.getDate()).padStart(2,'0')}`;
   const cuando = f => f === hoyStr ? 'Hoy' : f === ayerStr ? 'Ayer' : (f ? _fechaCortaPDF(f) : '—');
-  tbl.innerHTML = `<div class="dash-list">` + all.slice(0, 8).map(r => {
+  // Solo los movimientos de los últimos 7 días (hoy incluido)
+  const hace7 = new Date(); hace7.setDate(hace7.getDate() - 6);
+  const desdeStr = `${hace7.getFullYear()}-${String(hace7.getMonth()+1).padStart(2,'0')}-${String(hace7.getDate()).padStart(2,'0')}`;
+  const semana = all.filter(r => (r.fecha || '') >= desdeStr && (r.fecha || '') <= hoyStr);
+  if (!semana.length) {
+    tbl.innerHTML = `<div class="empty-state"><p>Sin movimientos en los últimos 7 días.<br>Toca <b>Ver todos</b> para ver los anteriores.</p></div>`;
+    ajustarAltoUltimosMov();
+    return;
+  }
+  tbl.innerHTML = `<div class="dash-list">` + semana.map(r => {
     const ing = r.tipo === 'ingreso';
     const bill = r.billeteraId ? (STATE.db.billeteras.find(b => b.id === r.billeteraId)?.nombre || '') : '';
     return `
@@ -1670,7 +1659,32 @@ function renderDashboard() {
         </span>
       </div>`;
   }).join('') + `</div>`;
+  ajustarAltoUltimosMov();
 }
+
+// En PC la tarjeta de «Últimos movimientos» llega hasta el borde inferior de
+// la ventana (a la altura de la barra lateral) y la lista se desplaza por
+// dentro, así la página no necesita scroll.
+function ajustarAltoUltimosMov() {
+  const card = document.getElementById('dash-recent-card');
+  const list = document.getElementById('dash-recent');
+  if (!card || !list) return;
+  if (window.innerWidth <= 768 || STATE.currentPage !== 'dashboard') { list.style.maxHeight = ''; return; }
+  requestAnimationFrame(() => {
+    // Posición sin contar la animación de entrada ni el scroll actual
+    const top = list.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(card).transform.split(',')[5]) || 0);
+    const pie = parseFloat(getComputedStyle(card).paddingBottom) || 0;
+    // El borde inferior coincide con el de la barra lateral
+    const sb = document.querySelector('.sidebar');
+    const fondo = sb ? sb.getBoundingClientRect().bottom : window.innerHeight - 14;
+    const alto = fondo - top - pie;
+    list.style.maxHeight = Math.max(160, Math.round(alto)) + 'px';
+    // Corregir lo que sobre (márgenes de la página) para que no quede scroll
+    const sobra = document.documentElement.scrollHeight - window.innerHeight;
+    if (sobra > 0 && alto > 160) list.style.maxHeight = Math.max(160, Math.round(alto - sobra)) + 'px';
+  });
+}
+window.addEventListener('resize', (() => { let t; return () => { clearTimeout(t); t = setTimeout(ajustarAltoUltimosMov, 120); }; })());
 
 /* ============================================================
    CHARTS (pure Canvas)
@@ -10659,11 +10673,48 @@ function animarCifra(el, ms = 650) {
 (function () {
   const navOrig = window.navigate;
   if (typeof navOrig !== 'function') return;
+  // Transición entre módulos: la página actual se desvanece, aparecen tres
+  // puntos que se juntan hacia el centro y luego entra el módulo nuevo.
+  // El módulo se pinta de inmediato (por debajo); solo se retrasa lo visual.
+  const loader = document.createElement('div');
+  loader.id = 'nav-loader';
+  loader.setAttribute('aria-hidden', 'true');
+  loader.innerHTML = '<span></span><span></span><span></span>';
+  const montar = () => document.body.appendChild(loader);
+  if (document.body) montar(); else document.addEventListener('DOMContentLoaded', montar);
+  let timerNav = null;
+  const reducir = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   window.navigate = function (page, param) {
+    const antes = STATE.currentPage;
+    const cambia = antes && page !== antes && !reducir();
+    const main = document.querySelector('.main');
+    if (cambia && main) {
+      main.classList.add('nav-saliendo');
+      clearTimeout(timerNav);
+    }
     const r = navOrig.apply(this, arguments);
+    if (cambia && main) {
+      const pageEl = document.getElementById('page-' + page);
+      main.classList.add('nav-cargando');
+      timerNav = setTimeout(() => {
+        main.classList.remove('nav-saliendo', 'nav-cargando');
+        // Volver a disparar la entrada escalonada ahora que se ve la página
+        if (pageEl) {
+          pageEl.classList.remove('page-enter'); void pageEl.offsetWidth; pageEl.classList.add('page-enter');
+          clearTimeout(pageEl._enterT);
+          pageEl._enterT = setTimeout(() => pageEl.classList.remove('page-enter'), 900);
+        }
+        if (page === 'dashboard') {
+          animarCifra(document.getElementById('d-balance'));
+          document.querySelectorAll('#dash-kpis .dk-val').forEach(el => animarCifra(el));
+          ajustarAltoUltimosMov();
+        }
+      }, 420);
+    }
     const tit = document.getElementById('ah-title');
     if (tit) { tit.classList.remove('ah-anim'); void tit.offsetWidth; tit.classList.add('ah-anim'); }
-    if (page === 'dashboard') {
+    if (page === 'dashboard' && !cambia) {
       requestAnimationFrame(() => {
         animarCifra(document.getElementById('d-balance'));
         document.querySelectorAll('#dash-kpis .dk-val').forEach(el => animarCifra(el));

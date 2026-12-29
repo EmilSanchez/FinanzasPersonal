@@ -776,8 +776,7 @@ button:not(.bnav-plus):not(:disabled):active { transform: scale(.96); }
     transform: translateY(-2px); box-shadow: 0 10px 28px rgba(17, 24, 39, .08) !important;
   }
   .bill-card, .debt-card, .prestamo-card, .stat-card { transition: transform .22s var(--ease-out), box-shadow .25s var(--ease-out); }
-  .nav-btn { transition: background-color .2s ease, color .2s ease, padding-left .2s var(--ease-out); }
-  .nav-btn:not(.active):hover { padding-left: 18px; }
+
 }
 /* Botón activo de la barra inferior: el punto aparece con un pequeño rebote */
 .bnav-btn.active::after { transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
@@ -794,4 +793,71 @@ button:not(.bnav-plus):not(:disabled):active { transform: scale(.96); }
 /* Accesibilidad: si el sistema pide menos movimiento, se apagan */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+}
+
+/* ============================================================
+   HOVER SUAVES
+   Movimientos cortos y lentos de asentarse: nada de saltos.
+   ============================================================ */
+:root { --ease-suave: cubic-bezier(.25, .8, .25, 1); }
+/* Barra lateral: solo cambia el fondo y el ícono se desliza 2 px */
+.nav-btn {
+  transition: background-color .35s var(--ease-suave), color .35s var(--ease-suave), box-shadow .35s var(--ease-suave) !important;
+  transform: none !important;
+}
+.nav-btn .nav-icon, .nav-btn svg { transition: transform .45s var(--ease-suave); }
+@media (hover: hover) {
+  .nav-btn:not(.active):hover { background: rgba(17, 24, 39, .05) !important; color: var(--text) !important; }
+  .nav-btn:not(.active):hover .nav-icon, .nav-btn:not(.active):hover > svg { transform: translateX(2px); }
+  /* Tarjetas: se elevan apenas 1 px y la sombra crece despacio */
+  .dash-kpi:hover, .invc:hover, .bill-card:hover, .debt-card:hover, .prestamo-card:hover, .stat-card:hover {
+    transform: translateY(-1px) !important; box-shadow: 0 8px 24px rgba(17, 24, 39, .07) !important;
+  }
+  .dl-row { transition: background-color .3s var(--ease-suave); border-radius: 12px; }
+  .dl-row:hover { background: rgba(17, 24, 39, .03); }
+  .btn:hover, .ah-icon-btn:hover, .ah-btn-ingreso:hover, .ah-btn-gasto:hover { filter: none; }
+  .ah-icon-btn:hover, .btn-ghost:hover { background: rgba(17, 24, 39, .05) !important; }
+}
+button:not(.bnav-plus):not(:disabled), .qs-item, .drawer-item, .dash-kpi, .invc, .bill-card, .debt-card, .prestamo-card, .stat-card {
+  transition: transform .4s var(--ease-suave), background-color .3s var(--ease-suave), box-shadow .4s var(--ease-suave), color .3s var(--ease-suave), border-color .3s var(--ease-suave), opacity .3s var(--ease-suave) !important;
+}
+button:not(.bnav-plus):not(:disabled):active { transform: scale(.97); transition-duration: .12s !important; }
+
+/* ============================================================
+   BOTÓN ACTUALIZAR: el ícono gira suave mientras se cargan los datos
+   ============================================================ */
+button.recargando { opacity: 1 !important; cursor: progress !important; }
+button.recargando svg { animation: aniGirar .9s cubic-bezier(.45, .05, .55, .95) infinite; transform-origin: 50% 50%; }
+@keyframes aniGirar { to { transform: rotate(360deg); } }
+
+/* ============================================================
+   TRANSICIÓN ENTRE MÓDULOS: tres puntos que se juntan hacia el centro
+   ============================================================ */
+.main .page.active { transition: opacity .16s var(--ease-in); }
+.main.nav-saliendo .page.active, .main.nav-cargando .page.active { opacity: 0; }
+.main.nav-cargando .page.active.page-enter > * { animation: none !important; }
+#nav-loader {
+  position: fixed; top: 50%; left: 50%; z-index: 40;
+  display: flex; gap: 8px; align-items: center; justify-content: center;
+  transform: translate(-50%, -50%); pointer-events: none;
+  opacity: 0; transition: opacity .18s var(--ease-out);
+}
+@media (min-width: 769px) { #nav-loader { left: calc(50% + 132px); } }
+body:has(.main.nav-cargando) #nav-loader { opacity: 1; transition-delay: .08s; }
+#nav-loader span { width: 8px; height: 8px; border-radius: 50%; background: #111827; }
+body:has(.main.nav-cargando) #nav-loader span:nth-child(1) { animation: aniPuntoIzq .84s var(--ease-suave) infinite alternate; }
+body:has(.main.nav-cargando) #nav-loader span:nth-child(2) { animation: aniPuntoCentro .84s var(--ease-suave) infinite alternate; }
+body:has(.main.nav-cargando) #nav-loader span:nth-child(3) { animation: aniPuntoDer .84s var(--ease-suave) infinite alternate; }
+@keyframes aniPuntoIzq    { from { transform: translateX(-10px); opacity: .35; } to { transform: translateX(6px);  opacity: 1; } }
+@keyframes aniPuntoCentro { from { transform: scale(.7);         opacity: .5;  } to { transform: scale(1.15);      opacity: 1; } }
+@keyframes aniPuntoDer    { from { transform: translateX(10px);  opacity: .35; } to { transform: translateX(-6px); opacity: 1; } }
+
+/* Últimos movimientos en PC: la lista se desplaza por dentro de la tarjeta */
+.dash-recent-sub { font-weight: 500; color: var(--muted); font-size: .78rem; }
+@media (min-width: 769px) {
+  #dash-recent { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(17, 24, 39, .18) transparent; }
+  #dash-recent::-webkit-scrollbar { width: 6px; }
+  #dash-recent::-webkit-scrollbar-thumb { background: rgba(17, 24, 39, .18); border-radius: 6px; }
+  #page-dashboard { padding-bottom: 0 !important; }
+  #dash-recent-card { margin-bottom: 0 !important; }
 }
