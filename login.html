@@ -377,7 +377,38 @@ body::before { background: linear-gradient(180deg, #f7f7f8 0%, #efeff1 100%) !im
 .num.ok { background: #111827 !important; box-shadow: 0 8px 20px rgba(17,24,39,.25) !important; }
 .dot.on { box-shadow: none !important; }
 .user-item:hover, .user-item.selected, .num:hover { border-color: rgba(17,24,39,.3) !important; }
+/* Puntos del código: aparecen según se escribe (4 a 8) */
+.dots { min-height: 14px; }
+.dot { transition: background-color .2s ease, border-color .2s ease, transform .25s cubic-bezier(.22,.8,.3,1), opacity .25s ease; }
+.dot.on { transform: scale(1.08); }
+.dot.extra { opacity: .35; border-style: dashed !important; }
+.dot.dot-nuevo { animation: dotEntra .3s cubic-bezier(.22,.8,.3,1); }
+@keyframes dotEntra { from { transform: scale(.2); opacity: 0; } }
+
+/* Bienvenida al ingresar */
+.bienvenida { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+  background: rgba(247, 247, 248, .0); transition: background-color .5s ease; pointer-events: none; }
+.bienvenida.on { background: rgba(247, 247, 248, .94); pointer-events: auto; }
+.bv-caja { text-align: center; opacity: 0; transform: translate3d(0, 18px, 0) scale(.97);
+  transition: opacity .6s ease .1s, transform .7s cubic-bezier(.22, .8, .3, 1) .1s; }
+.bienvenida.on .bv-caja { opacity: 1; transform: none; }
+.bv-av { position: relative; width: 96px; height: 96px; margin: 0 auto 22px; border-radius: 50%; background: #111827; color: #fff;
+  display: flex; align-items: center; justify-content: center; font-size: 2.2rem; font-weight: 800;
+  box-shadow: 0 20px 44px -12px rgba(17, 24, 39, .45); }
+.bv-av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.bv-aro { position: absolute; inset: -9px; width: calc(100% + 18px); height: calc(100% + 18px); transform: rotate(-90deg); }
+.bv-aro circle { fill: none; stroke: #15803d; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.1s cubic-bezier(.45, .05, .25, 1) .25s; }
+.bienvenida.on .bv-aro circle { stroke-dashoffset: 0; }
+.bv-saludo { font-size: 1.05rem; color: #6b7280; font-weight: 500; }
+.bv-nombre { font-size: clamp(2.2rem, 6vw, 3.4rem); font-weight: 900; letter-spacing: -.03em; color: #111827; line-height: 1.1; margin-top: 2px; }
+.bv-sub { display: inline-flex; align-items: center; gap: 5px; margin-top: 18px; font-size: .82rem; color: #6b7280; font-weight: 500; }
+.bv-pt { width: 5px; height: 5px; border-radius: 50%; background: #111827; animation: bvPt 1s ease-in-out infinite; }
+.bv-pt:nth-child(2) { animation-delay: .15s; } .bv-pt:nth-child(3) { animation-delay: .3s; margin-right: 6px; }
+@keyframes bvPt { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .bv-caja, .bv-aro circle, .bienvenida { transition: none; } .bv-pt { animation: none; } }
 </style>
+<link rel="stylesheet" href="login-fx.css">
 </head>
 <body>
 
@@ -418,11 +449,8 @@ body::before { background: linear-gradient(180deg, #f7f7f8 0%, #efeff1 100%) !im
     <!-- Ingreso con el código personal -->
     <div class="screen active" id="screen-pin">
       <div class="login-title">Iniciar sesión</div>
-      <div class="login-sub" id="pin-user-sub">Ingresa tu código personal de 4 dígitos</div>
-      <div class="dots">
-        <div class="dot" id="d0"></div><div class="dot" id="d1"></div>
-        <div class="dot" id="d2"></div><div class="dot" id="d3"></div>
-      </div>
+      <div class="login-sub" id="pin-user-sub">Ingresa tu código personal</div>
+      <div class="dots" id="dots"></div>
       <div class="verifying" id="verifying"><div class="spin"></div><span style="font-size:.8rem;color:var(--muted);">Verificando…</span></div>
       <div class="pad" id="pad">
         <button class="num" onclick="pp('1')">1</button><button class="num" onclick="pp('2')">2</button><button class="num" onclick="pp('3')">3</button>
@@ -488,11 +516,33 @@ async function cargarDesdeNube(){
     catch(e){/* fotos muy grandes: no pasa nada si no cabe en caché */}
   }
 }
-const nubeLista=cargarDesdeNube();
+const nubeLista=cargarDesdeNube();nubeLista.then(()=>{nubeLista._lista=true;},()=>{nubeLista._lista=true;});
 
-window.pp=function(d){if(buf.length>=4)return;buf+=d;updateDots();if(buf.length===4)setTimeout(psubmit,180);};
-window.pd=function(){buf=buf.slice(0,-1);updateDots();};
-function updateDots(){for(let i=0;i<4;i++)document.getElementById('d'+i).classList.toggle('on',i<buf.length);}
+// El código tiene entre 4 y 8 dígitos. Se entra solo cuando el código
+// coincide (tras una pausa breve, por si la persona sigue escribiendo),
+// o al pulsar ✓ / Enter.
+const PIN_MIN=4,PIN_MAX=8;let autoT=0;
+window.pp=function(d){
+  if(buf.length>=PIN_MAX)return;buf+=d;updateDots();
+  clearTimeout(autoT);
+  if(buf.length>=PIN_MIN){const actual=buf;autoT=setTimeout(async()=>{
+    if(buf!==actual)return;
+    const eh=await sha256(actual);
+    if(buf.length===PIN_MAX||await buscarPorCodigo(eh))return psubmit();
+    // Aún no llega la lista de la nube (dispositivo nuevo o red lenta): esperar y revisar
+    if(!nubeLista._lista){await Promise.race([nubeLista,new Promise(r=>setTimeout(r,4000))]);
+      if(buf===actual&&await buscarPorCodigo(eh))psubmit();}
+  },buf.length===PIN_MAX?180:650);}
+};
+window.pd=function(){clearTimeout(autoT);buf=buf.slice(0,-1);updateDots();};
+function updateDots(){
+  const cont=document.getElementById('dots');if(!cont)return;
+  const n=Math.max(PIN_MIN,Math.min(PIN_MAX,buf.length+(buf.length>=PIN_MIN&&buf.length<PIN_MAX?1:0)));
+  while(cont.children.length<n){const d=document.createElement('div');d.className='dot dot-nuevo';cont.appendChild(d);}
+  while(cont.children.length>n)cont.lastChild.remove();
+  [...cont.children].forEach((d,i)=>{d.classList.toggle('on',i<buf.length);d.classList.toggle('extra',i>=buf.length&&i>=PIN_MIN);});
+}
+updateDots();
 
 // ── Registrar el ingreso (fecha/hora) para poder verlo luego en Configuración ──
 // Se guarda tanto la última vez (ultimoIngreso) como un historial corto
@@ -530,8 +580,10 @@ function mostrarError(t,ms=2500){const err=document.getElementById('pin-err');er
 function verPad(){document.getElementById('verifying').style.display='none';document.getElementById('pad').style.display='grid';}
 
 window.psubmit=async function(){
-  const entered=buf;buf='';updateDots();
-  if(entered.length!==4)return;
+  clearTimeout(autoT);
+  const entered=buf;
+  if(entered.length<PIN_MIN){if(entered.length)mostrarError(`El código tiene al menos ${PIN_MIN} dígitos.`);return;}
+  buf='';updateDots();
   const b=bloqueo();
   if(Date.now()<b.hasta){mostrarError(`Demasiados intentos. Espera ${Math.ceil((b.hasta-Date.now())/1000)} s.`);return;}
   document.getElementById('verifying').style.display='flex';
@@ -553,13 +605,30 @@ window.psubmit=async function(){
   if(quien.user&&quien.user.activo===false){verPad();mostrarError('Cuenta desactivada. Contacta al administrador.',4000);return;}
   localStorage.removeItem(BLOQ);
   const nombre=quien.admin?adminPerfilNombre:(quien.user.perfilNombre||quien.user.nombre);
-  document.getElementById('pin-user-sub').textContent=`Hola, ${String(nombre).split(' ')[0]}`;
+  mostrarBienvenida(String(nombre||'').split(' ')[0],quien.admin?adminPerfilFoto:(quien.user.perfilFoto||''));
   const su=quien.admin?{isAdmin:true}:{id:quien.user.id,nombre:quien.user.nombre,isAdmin:false};
   localStorage.setItem(SK,JSON.stringify({ts:Date.now(),user:su}));
   // Registrar el ingreso sin hacer esperar más de 1,5 s
-  await Promise.race([registrarIngreso(quien.admin?null:quien.user),new Promise(r=>setTimeout(r,1500))]);
+  // Se deja ver el saludo (mín. 1,1 s) sin hacer esperar más de 1,5 s
+  await Promise.all([new Promise(r=>setTimeout(r,1100)),Promise.race([registrarIngreso(quien.admin?null:quien.user),new Promise(r=>setTimeout(r,1500))])]);
   window.location.replace('index.html');
 };
+
+// ── Saludo al entrar: pantalla de bienvenida clara y visible ──
+function mostrarBienvenida(nombre,foto){
+  const h=new Date().getHours();
+  const saludo=h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches';
+  const w=document.createElement('div');w.className='bienvenida';
+  const inicial=(nombre||'?').charAt(0).toUpperCase();
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  w.innerHTML=`<div class="bv-caja">
+    <div class="bv-av">${foto?`<img src="${esc(foto)}" alt="">`:esc(inicial)}<svg class="bv-aro" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" pathLength="1"/></svg></div>
+    <div class="bv-saludo">${saludo},</div>
+    <div class="bv-nombre">${esc(nombre||'bienvenido')}</div>
+    <div class="bv-sub"><span class="bv-pt"></span><span class="bv-pt"></span><span class="bv-pt"></span>Preparando tus finanzas</div></div>`;
+  document.body.appendChild(w);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('on')));
+}
 
 document.addEventListener('keydown',e=>{
   if(!document.getElementById('screen-pin').classList.contains('active'))return;
@@ -569,5 +638,6 @@ document.addEventListener('keydown',e=>{
 });
 
 </script>
+<script src="login-fx.js" defer></script>
 </body>
 </html>

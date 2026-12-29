@@ -957,7 +957,8 @@ async function changePin() {
   const u      = window.__CURRENT_USER;
   const esAdmin = !u || u.isAdmin;
 
-  if (nw.length !== 4)   return toast('El nuevo PIN debe tener 4 dígitos', 'error');
+  if (!esAdmin) return toast('Solo el administrador puede cambiar tu PIN', 'error');
+  if (nw.length < 4 || nw.length > 8) return toast('El nuevo PIN debe tener entre 4 y 8 dígitos', 'error');
   if (!/^\d+$/.test(nw)) return toast('El PIN sólo puede contener números', 'error');
   if (nw !== cf)          return toast('Los PINs no coinciden', 'error');
 
@@ -1325,7 +1326,19 @@ function closeDrawer() {
 function openModal(id)  { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
-function showChangePinModal() { openModal('modal-pin'); }
+function showChangePinModal() {
+  const u = window.__CURRENT_USER;
+  if (u && !u.isAdmin) return toast('Solo el administrador puede cambiar tu PIN. Pídeselo a él.', 'info');
+  openModal('modal-pin');
+}
+// Los usuarios no cambian su propio PIN: lo hace el administrador desde Usuarios.
+function ocultarCambioPinNoAdmin() {
+  const u = window.__CURRENT_USER;
+  const el = document.getElementById('cfg-cambiar-pin');
+  if (el) el.style.display = (u && !u.isAdmin) ? 'none' : '';
+}
+document.addEventListener('DOMContentLoaded', () => setTimeout(ocultarCambioPinNoAdmin, 0));
+setInterval(ocultarCambioPinNoAdmin, 2000);
 
 function confirmDeleteAll() {
   document.getElementById('m-delete-confirm').value = '';
@@ -4524,8 +4537,13 @@ function enriquecerInversion(inv) {
   const ventasVigentes   = ventas.filter(v => !v.devolucion);
   const unidadesVendidas = ventasVigentes.reduce((s,v)=>s+(v.cantidad||0), 0);
   const totalRecuperado  = ventasVigentes.reduce((s,v)=>s+((v.cantidad||0)*(v.precioUnitario||0)), 0);
+  // Pérdidas y daños registrados a mano (unidades perdidas, dañadas, robadas…):
+  // salen del inventario y su costo se descuenta de la ganancia.
+  const bajas = inv.bajas || [];
+  const unidadesBaja = bajas.reduce((s, b) => s + Number(b.cantidad || 0), 0);
+  const perdidaBajas = bajas.reduce((s, b) => s + Number(b.cantidad || 0) * Number(b.costoUnitario || 0), 0);
   // Unidades que salieron de bodega y no han vuelto (o no volverán al inventario)
-  const unidadesFueraPorDevolucion = devolucionesEnCamino + devolucionesPerdida;
+  const unidadesFueraPorDevolucion = devolucionesEnCamino + devolucionesPerdida + unidadesBaja;
 
   // Unidades que ya llegaron físicamente a bodega. Si el campo nunca se ha
   // usado (inversiones creadas antes de este seguimiento), se asume que ya
@@ -4555,7 +4573,7 @@ function enriquecerInversion(inv) {
   const costoVendido   = costoUnitarioActual * unidadesVendidas;
   // Lo devuelto que no se puede revender es pérdida: su costo sale de la ganancia
   const perdidaDevoluciones = costoUnitarioActual * devolucionesPerdida;
-  const ganancia       = totalRecuperado - costoVendido - perdidaDevoluciones;
+  const ganancia       = totalRecuperado - costoVendido - perdidaDevoluciones - perdidaBajas;
   const recuperacionPct = inversionTotal > 0 ? (totalRecuperado/inversionTotal)*100 : 0;
   let estadoStock = 'ok';
   if (stockActual === 0) estadoStock = 'agotado';
@@ -4566,6 +4584,7 @@ function enriquecerInversion(inv) {
     unidadesPreventa, disponibleVenta,
     unidadesPendientesDespacho, porDespacharAhora, esperandoLlegada,
     devolucionesEnCamino, devolucionesReventa, devolucionesPerdida, perdidaDevoluciones,
+    bajas, unidadesBaja, perdidaBajas,
     totalComprado: calcCompradoInv(inv), pedidoInicial: lote0,
     gastosAdicionales: inv.gastosAdicionales || [],
     renovaciones: inv.renovaciones || [],
@@ -5732,12 +5751,13 @@ function renderDetalleInv(invId) {
         </button>
         <button onclick="openModalGastoAdicionalInv('${p.id}')" style="height:34px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-size:.78rem;font-weight:600;cursor:default;">+ Gasto</button>
         <button onclick="openModalRenovarStock('${p.id}')" style="height:34px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-size:.78rem;font-weight:600;cursor:default;">+ Stock</button>
+        <button onclick="openModalBajaInv('${p.id}')" title="Registrar unidades perdidas o dañadas" style="height:34px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-size:.78rem;font-weight:600;color:var(--red);cursor:default;">Pérdida / daño</button>
         <button onclick="openModalVentaInv('${p.id}')" style="height:34px;padding:0 14px;border:none;border-radius:8px;background:var(--green);color:#fff;font-size:.78rem;font-weight:700;cursor:default;">+ Venta</button>
       </div>
     </div>
 
     <!-- Layout: sidebar (foto/info/costos/stock) + contenido principal (kpis + pestañas) -->
-    <div style="display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start;margin-bottom:12px;" class="inv-det-layout">
+    <div style="display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start;margin-bottom:12px;" class="inv-det-layout">
       <!-- Sidebar -->
       <div style="display:flex;flex-direction:column;gap:10px;">
         <!-- Foto -->
@@ -5767,7 +5787,7 @@ function renderDetalleInv(invId) {
       <!-- Contenido principal: KPIs + pestañas -->
       <div style="display:flex;flex-direction:column;gap:10px;min-width:0;">
         <!-- KPIs con ícono -->
-        <div id="inv-det-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px;">${renderKpisDetalleHTML(p, rawInv, true)}</div>
+        <div id="inv-det-kpis" class="inv-kpi2-grid">${renderKpisDetalleHTML(p, rawInv, true)}</div>
 
         <!-- Pestañas: ventas / gastos / llegadas / renovaciones -->
         <div class="section" style="padding:0;overflow:hidden;">
@@ -5860,24 +5880,27 @@ function renderKpisDetalleHTML(p, rawInv, anim) {
   // con TODOS sus envíos ya sumados (los de cada compra y los registrados
   // aparte como gasto adicional con motivo "Envío").
   const totalInvertido = p.totalComprado + (totalEnvios - enviosCompras);
-  return [
-    ['total','Total invertido',numSpan('kpi-total',totalInvertido,'cop'),'#111827','#e8eefb','<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'],
-    ['capital','Capital',numSpan('kpi-capital',totalCapital,'cop'),'var(--text)','var(--bg2)','<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>'],
-    ['costo','Costo unitario',numSpan('kpi-costo',p.costoUnitarioActual,'cop'),'var(--text)','var(--bg2)','<path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>'],
-    ['recuperado','Recuperado',numSpan('kpi-recuperado',p.totalRecuperado,'cop'),'var(--green)','var(--green-light)','<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>'],
-    ['ganancia',`Ganancia${p.ganancia>=0?'':' ↓'}`,numSpan('kpi-ganancia',p.ganancia,'cop'),p.ganancia>=0?'var(--green)':'var(--red)',p.ganancia>=0?'var(--green-light)':'#fef2f2','<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>'],
-    ['stock','Stock',numSpan('kpi-stock',p.stockActual)+' uds','#b45309','#fff7ed','<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>'],
-    ['vendidas','Vendidas',numSpan('kpi-vendidas',p.unidadesVendidas)+' uds','var(--accent)','var(--accent-light)','<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>'],
-  ].map(([key,l,v,c,bg,icon,sub])=>`
-            <div class="inv-kpi-card${anim?' inv-card-anim':''}" style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:11px 11px;display:flex;align-items:center;gap:8px;min-width:0;">
-              <div style="width:30px;height:30px;flex-shrink:0;border-radius:9px;background:${bg};display:flex;align-items:center;justify-content:center;transition:background .4s ease;">
-                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2">${icon}</svg>
-              </div>
-              <div style="min-width:0;">
-                <div style="font-size:.66rem;color:var(--muted);font-weight:600;">${l}</div>
-                <div style="font-size:.86rem;font-weight:800;color:${c};white-space:nowrap;letter-spacing:-.01em;transition:color .4s ease;">${v}</div>
-                ${sub?`<div style="font-size:.64rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;">${sub}</div>`:''}
-              </div>
+  const ico = d => `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${d}</svg>`;
+  const rent = totalInvertido > 0 ? (p.ganancia / totalInvertido * 100) : 0;
+  const tarjetas = [
+    { k: 'Total invertido', v: numSpan('kpi-total', totalInvertido, 'cop'), c: 'var(--text)',
+      sub: `Costo unitario ${numSpan('kpi-costo', p.costoUnitarioActual, 'cop')}`,
+      i: '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>' },
+    { k: 'Recuperado', v: numSpan('kpi-recuperado', p.totalRecuperado, 'cop'), c: 'var(--text)',
+      sub: `${numSpan('kpi-vendidas', p.unidadesVendidas)} unidades vendidas`,
+      i: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>' },
+    { k: 'Ganancia', v: numSpan('kpi-ganancia', p.ganancia, 'cop'), c: p.ganancia >= 0 ? 'var(--green)' : 'var(--red)',
+      sub: `${rent >= 0 ? '+' : ''}${rent.toFixed(1)}% sobre lo invertido`,
+      i: '<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>' },
+    { k: 'En bodega', v: numSpan('kpi-stock', p.stockActual) + ' <small>uds</small>', c: 'var(--text)',
+      sub: [p.unidadesPendientesLlegar > 0 ? `${fmtNum(p.unidadesPendientesLlegar)} en camino` : '', p.unidadesBaja > 0 ? `${fmtNum(p.unidadesBaja)} perdidas o dañadas` : ''].filter(Boolean).join(' · ') || 'Disponibles para vender',
+      i: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>' },
+  ];
+  return tarjetas.map(t => `
+            <div class="inv-kpi2${anim ? ' inv-card-anim' : ''}">
+              <div class="inv-kpi2-top"><span class="inv-kpi2-ico">${ico(t.i)}</span><span class="inv-kpi2-lbl">${t.k}</span></div>
+              <div class="inv-kpi2-val" style="color:${t.c}">${t.v}</div>
+              <div class="inv-kpi2-sub">${t.sub}</div>
             </div>`).join('');
 }
 
@@ -5902,7 +5925,7 @@ function renderInfoProductoHTML(p) {
 }
 
 function renderTabBtnsDetalleHTML(p, tab) {
-  return [['ventas','Historial de ventas',p.ventas.length],['gastos','Gastos adicionales',(p.gastosAdicionales||[]).length],['llegadas','Llegadas a bodega',(p.llegadasBodega||[]).length],['renovaciones','Renovaciones de stock',(p.renovaciones||[]).length]].map(([key,label,count])=>`
+  return [['ventas','Ventas',p.ventas.length],['gastos','Gastos',(p.gastosAdicionales||[]).length],['llegadas','Llegadas',(p.llegadasBodega||[]).length],['renovaciones','Renovaciones',(p.renovaciones||[]).length],['bajas','Pérdidas y daños',(p.bajas||[]).length]].map(([key,label,count])=>`
                 <button data-tab="${key}" onclick="switchInvTab('${p.id}','${key}')" style="padding:11px 16px;border:none;background:none;cursor:default;font-size:.8rem;font-weight:${tab===key?'700':'600'};color:${tab===key?'var(--text)':'var(--muted)'};white-space:nowrap;transition:color .15s;">${label}${count?` <span style="font-weight:700;">(${numSpan('tab-'+key, count)})</span>`:''}</button>`).join('');
 }
 
@@ -5957,6 +5980,11 @@ function renderStockBodegaHTML(p) {
       ${fila('Preventas esperando llegada', 'stk-esperando', p.esperandoLlegada, 'gray')}
       ${fila('Disponible para preventa', 'stk-preventa', capacidadPreventa, 'orange')}
       ${p.devolucionesEnCamino>0 ? fila('Devoluciones en camino', 'stk-dev-camino', p.devolucionesEnCamino, 'purple') : ''}
+      ${p.unidadesBaja>0 ? `
+      <div class="stk-row stk-row-red">
+        <span class="stk-row-label"><span class="stk-dot"></span>Perdidas o dañadas (${fmtNum(p.unidadesBaja)} uds)</span>
+        <span class="stk-row-value">−${numSpan('stk-bajas', p.perdidaBajas, 'cop')}</span>
+      </div>` : ''}
       ${p.perdidaDevoluciones>0 ? `
       <div class="stk-row stk-row-red">
         <span class="stk-row-label"><span class="stk-dot"></span>Pérdida por devoluciones (${fmtNum(p.devolucionesPerdida)} uds)</span>
@@ -6014,6 +6042,30 @@ function renderInvTabContenidoHTML(p, invId, tab) {
                     </div></td>
                   </tr>`;
                 }).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+  if (tab === 'bajas') {
+    const filas = [...(p.bajas || [])].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || (b.hora || '').localeCompare(a.hora || ''));
+    return `
+      <div class="table-wrap inv-tab-scroll" style="margin-top:10px;">
+        <table class="data-table inv-table-compact">
+          <thead><tr><th>Fecha</th><th>Motivo</th><th>Unidades</th><th>Valor perdido</th><th>Nota</th><th></th></tr></thead>
+          <tbody>
+            ${!filas.length
+              ? `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:28px;">Sin pérdidas ni daños registrados.<br><span style="font-size:.78rem;">Si una unidad se pierde o se daña, usa <b>Pérdida / daño</b> para descontarla del inventario.</span></td></tr>`
+              : filas.map(b => `
+              <tr>
+                <td style="white-space:nowrap">${b.fecha ? _fechaCortaPDF(b.fecha) : '—'}${b.hora ? ` <span style="color:var(--muted);font-size:.74rem;">${b.hora}</span>` : ''}</td>
+                <td><span class="baja-motivo">${escAttr(BAJA_MOTIVOS[b.motivo] || b.motivo || 'Otro')}</span></td>
+                <td style="font-weight:700;">−${fmtNum(b.cantidad)}</td>
+                <td style="color:var(--red);font-weight:600;">−${fmtCOP(Number(b.cantidad || 0) * Number(b.costoUnitario || 0))}</td>
+                <td style="color:var(--muted);font-size:.82rem">${escAttr(b.nota) || '—'}</td>
+                <td><button class="btn btn-danger btn-sm inv-row-action-btn" onclick="eliminarBajaInv('${invId}','${b.id}')" title="Eliminar registro (las unidades vuelven al inventario)">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                </button></td>
+              </tr>`).join('')}
           </tbody>
         </table>
       </div>`;
@@ -6160,18 +6212,17 @@ function renderVentaFilaHTML(v, p, invId, extraClase = '') {
   return `
       <tr id="venta-fila-${v.id}" class="${(extraClase+sel+(dev?' vh-fila-devuelta':'')).trim()}" onclick="seleccionarFilaVenta('${v.id}', event)">
         <td>
-          <div class="vh-fecha">${fmtFechaLarga(v.fecha)}</div>
+          <div class="vh-fecha">${_fechaCortaPDF(v.fecha)}</div>
           <div class="vh-hora">${hora||''}${v.preventa?'<span style="display:inline-block;padding:0 5px;border-radius:4px;background:#fff7ed;color:#b45309;font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;">Preventa</span>':''}</div>
         </td>
-        <td style="font-weight:600">${v.cantidad}</td>
-        <td>${fmtCOP(v.precioUnitario)}</td>
-        <td style="font-weight:700;color:${dev?'var(--muted)':'var(--green)'}">${fmtCOP(totalVenta)}${dev?`<div style="font-size:.66rem;font-weight:600;text-decoration:line-through;">${fmtCOP((v.cantidad||0)*(v.precioUnitario||0))}</div>`:''}</td>
+        <td><div class="vh-total" style="color:${dev?'var(--muted)':'var(--text)'}">${fmtCOP(totalVenta)}</div>
+          <div class="vh-detalle">${dev?`<s>${fmtCOP((v.cantidad||0)*(v.precioUnitario||0))}</s>`:`${v.cantidad} × ${fmtCOP(v.precioUnitario)}`}</div></td>
         <td style="font-weight:700;color:${dev&&gananciaVenta===0?'var(--muted)':gananciaVenta>=0?'var(--green)':'var(--red)'}">${gananciaVenta>0?'+':gananciaVenta<0?'−':''}${fmtCOP(Math.abs(gananciaVenta))}</td>
         <td>${v.cliente ? `<div class="vh-id-cell">
             <span class="vh-id-copiar" title="Clic para copiar" onclick="copiarIdVenta(event, this)" data-id="${escAttr(v.cliente)}">${escAttr(v.cliente)}</span>
             ${esIdVentaML(v.cliente) ? `<a class="vh-ml-btn" href="${ML_VENTA_URL(v.cliente.trim())}" target="_blank" rel="noopener" title="Ver venta en Mercado Libre" onclick="event.stopPropagation()">${ICONO_EXTERNO}</a>` : ''}
           </div>` : '<span style="color:var(--muted)">—</span>'}</td>
-        <td style="color:var(--muted)">${escAttr(v.obs)||'—'}</td>
+        <td class="vh-obs" title="${escAttr(v.obs)}">${escAttr(v.obs)||'<span style="color:var(--muted)">—</span>'}</td>
         <td id="venta-estado-${v.id}">${renderEstadoVentaHTML(v, invId)}</td>
         <td><div style="display:flex;gap:4px;justify-content:center;">
           ${!dev && v.despachado !== false ? `<button class="btn btn-ghost btn-sm inv-row-action-btn" onclick="event.stopPropagation();openModalDevolucionVenta('${v.id}','${invId}')" title="Registrar devolución" style="padding:4px 8px;color:#7c3aed;">
@@ -6204,20 +6255,20 @@ function renderVentasTablaHTML(p, invId) {
   const filtradas = todas.filter(ventaPasaFiltros);
 
   const filasHtml = !filtradas.length
-    ? `<tr id="vh-fila-vacia"><td colspan="9" style="text-align:center;color:var(--muted);padding:28px;font-style:italic">${todas.length ? 'No hay ventas que coincidan con el filtro' : 'Sin ventas registradas'}</td></tr>`
+    ? `<tr id="vh-fila-vacia"><td colspan="7" style="text-align:center;color:var(--muted);padding:28px;font-style:italic">${todas.length ? 'No hay ventas que coincidan con el filtro' : 'Sin ventas registradas'}</td></tr>`
     : filtradas.map(v => renderVentaFilaHTML(v, p, invId)).join('');
 
   return `
     <div class="table-wrap inv-tab-scroll">
       <table class="data-table inv-table-compact inv-ventas-table">
         <colgroup>
-          <col style="width:14%;"><col style="width:7%;"><col style="width:9%;"><col style="width:10%;"><col style="width:10%;">
-          <col style="width:19%;"><col style="width:10%;"><col style="width:12%;"><col style="width:9%;">
+          <col style="width:12%;"><col style="width:14%;"><col style="width:13%;">
+          <col style="width:23%;"><col style="width:15%;"><col style="width:13%;"><col style="width:10%;">
         </colgroup>
         <thead><tr>
-          <th>Fecha</th><th>Cantidad</th><th>Precio unit.</th><th>Total</th><th>Ganancia</th>
+          <th>Fecha</th><th>Venta</th><th>Ganancia</th>
           <th>ID de venta</th>
-          <th>Observación</th>
+          <th>Cliente / nota</th>
           <th id="th-estado" data-label="Estado">${renderThEstadoHTML(invId)}</th>
           <th></th>
         </tr></thead>
@@ -6435,7 +6486,7 @@ function transicionarFiltroVentas(invId) {
     if (token !== window._vhTransToken) return; // llegó otro filtro: manda el último
     tbody.innerHTML = lista.length
       ? lista.map(v => renderVentaFilaHTML(v, p, invId)).join('')
-      : `<tr id="vh-fila-vacia"><td colspan="9" style="text-align:center;color:var(--muted);padding:28px;font-style:italic">${todas.length ? 'No hay ventas que coincidan con el filtro' : 'Sin ventas registradas'}</td></tr>`;
+      : `<tr id="vh-fila-vacia"><td colspan="7" style="text-align:center;color:var(--muted);padding:28px;font-style:italic">${todas.length ? 'No hay ventas que coincidan con el filtro' : 'Sin ventas registradas'}</td></tr>`;
     const nuevas = [...tbody.querySelectorAll('tr')];
     nuevas.forEach(tr => {
       const y0 = antes.get(tr.id);
@@ -9431,6 +9482,7 @@ function renderGestionUsuariosTabla() {
           ? `<span style="font-size:.76rem;color:var(--muted);">Cuenta principal</span>`
           : `<div class="actions" style="justify-content:flex-end;">
                <button onclick="abrirEditarUsuario('${u.id}')" class="btn btn-ghost btn-sm">Editar</button>
+               <button onclick="abrirCambiarPinUsuario('${u.id}')" class="btn btn-ghost btn-sm">Cambiar PIN</button>
                <button onclick="pedirCodigoDesactivar('${u.id}','${nombreUsuarioMostrar(u).replace(/'/g,"\\'")}',${activo})" class="btn btn-sm" style="border:1px solid var(--border);background:none;color:${activo?'var(--red)':'var(--green)'};">${activo?'Desactivar':'Activar'}</button>
              </div>`}
       </td>
@@ -9513,7 +9565,7 @@ async function guardarNuevoUsuario() {
   const nombre = document.getElementById('nu-nombre').value.trim();
   const pin    = document.getElementById('nu-pin').value.trim();
   if (!nombre) return toast('El nombre es obligatorio', 'error');
-  if (pin.length !== 4 || !/^\d+$/.test(pin)) return toast('El PIN debe ser 4 dígitos', 'error');
+  if (!/^\d{4,8}$/.test(pin)) return toast('El PIN debe tener entre 4 y 8 dígitos', 'error');
   const id = 'u_' + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
   const pinHash = await sha256(pin);
   if (await _pinRepetido(pinHash, null)) return toast('Ese PIN ya lo usa otra persona. Elige uno distinto.', 'error');
@@ -10723,3 +10775,162 @@ function animarCifra(el, ms = 650) {
     return r;
   };
 })();
+
+
+/* ============================================================
+   INVERSIONES — PÉRDIDAS Y DAÑOS
+   Unidades que se perdieron, se dañaron, se robaron o vencieron. Se
+   descuentan del inventario y su costo (al costo unitario vigente en el
+   momento del registro) se resta de la ganancia. No mueve dinero de
+   ninguna billetera: el dinero ya se gastó al comprar.
+   ============================================================ */
+const BAJA_MOTIVOS = { danado: 'Dañado', perdido: 'Perdido', robado: 'Robado', vencido: 'Vencido', defectuoso: 'Llegó defectuoso', otro: 'Otro' };
+
+function openModalBajaInv(invId) {
+  const inv = STATE.db.inversiones.find(i => i.id === invId);
+  if (!inv) return;
+  const p = enriquecerInversion(inv);
+  const overlay = document.getElementById('modal-inv-form-overlay');
+  const opciones = Object.entries(BAJA_MOTIVOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  overlay.innerHTML = `
+    <div class="modal" style="max-width:440px;width:100%;">
+      <div class="modal-title">Pérdida o daño — ${escAttr(inv.nombre)}
+        <button onclick="closeInvModal()" style="float:right;background:none;border:none;font-size:1rem;color:var(--muted);">✕</button>
+      </div>
+      <div class="modal-body-wrap">
+        <p style="color:var(--muted);font-size:.85rem;margin-bottom:14px;">
+          Registra unidades que ya no se pueden vender. Se descuentan del inventario y su costo se resta de la ganancia. No se mueve dinero de ninguna billetera.
+        </p>
+        <div class="baja-resumen">
+          <div><span>En bodega</span><b>${fmtNum(p.stockActual)} uds</b></div>
+          <div><span>Costo por unidad</span><b>${fmtCOP(p.costoUnitarioActual)}</b></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>Unidades *</label>
+            <input type="number" min="1" max="${p.stockActual}" step="1" class="form-control" id="bj-cantidad" value="1" oninput="calcBajaPreview('${invId}')">
+          </div>
+          <div class="form-group"><label>¿Qué pasó? *</label>
+            <select class="form-control" id="bj-motivo">${opciones}</select>
+          </div>
+          <div class="form-group"><label>Fecha *</label>
+            <input type="date" class="form-control" id="bj-fecha" value="${fechaHoy()}">
+          </div>
+          <div class="form-group"><label>Hora</label>
+            <input type="time" class="form-control" id="bj-hora" value="${horaActual()}">
+          </div>
+          <div class="form-group" style="grid-column:1/-1"><label>Nota</label>
+            <input type="text" class="form-control" id="bj-nota" placeholder="Ej: se rompió en el envío, cliente lo devolvió roto…">
+          </div>
+        </div>
+        <div id="bj-preview" class="baja-preview"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeInvModal()">Cancelar</button>
+        <button class="btn btn-danger" onclick="guardarBajaInv('${invId}')">Descontar del inventario</button>
+      </div>
+    </div>`;
+  overlay.style.display = 'flex';
+  overlay.classList.remove('open');
+  requestAnimationFrame(() => requestAnimationFrame(() => overlay.classList.add('open')));
+  calcBajaPreview(invId);
+}
+
+function calcBajaPreview(invId) {
+  const inv = STATE.db.inversiones.find(i => i.id === invId);
+  const el = document.getElementById('bj-preview');
+  if (!inv || !el) return;
+  const p = enriquecerInversion(inv);
+  const n = parseInt(document.getElementById('bj-cantidad')?.value) || 0;
+  if (n > p.stockActual) {
+    el.className = 'baja-preview err';
+    el.textContent = `Solo hay ${fmtNum(p.stockActual)} unidades en bodega.`;
+  } else if (n > 0) {
+    el.className = 'baja-preview';
+    el.innerHTML = `Quedarán <b>${fmtNum(p.stockActual - n)}</b> unidades en bodega · Valor perdido <b>${fmtCOP(n * p.costoUnitarioActual)}</b>`;
+  } else { el.className = 'baja-preview'; el.textContent = ''; }
+}
+
+async function guardarBajaInv(invId) {
+  const inv = STATE.db.inversiones.find(i => i.id === invId);
+  if (!inv) return toast('Inversión no encontrada', 'error');
+  const p = enriquecerInversion(inv);
+  const cantidad = parseInt(document.getElementById('bj-cantidad')?.value) || 0;
+  const motivo = document.getElementById('bj-motivo')?.value || 'otro';
+  const fecha = document.getElementById('bj-fecha')?.value;
+  const hora = document.getElementById('bj-hora')?.value || '';
+  const nota = document.getElementById('bj-nota')?.value.trim() || '';
+  if (cantidad < 1) return toast('Indica cuántas unidades', 'error');
+  if (cantidad > p.stockActual) return toast(`Solo hay ${fmtNum(p.stockActual)} unidades en bodega`, 'error');
+  if (!fecha) return toast('La fecha es obligatoria', 'error');
+  if (!inv.bajas) inv.bajas = [];
+  inv.bajas.push({ id: uid(), cantidad, motivo, fecha, hora, nota, costoUnitario: Math.round(p.costoUnitarioActual), creadoEn: new Date().toISOString() });
+  closeInvModal();
+  window._invActiveTab = 'bajas';
+  renderDetalleInv(invId);
+  toast(`${cantidad} ${cantidad === 1 ? 'unidad descontada' : 'unidades descontadas'} del inventario`, 'success');
+  await saveDb(['inversiones']);
+}
+
+async function eliminarBajaInv(invId, bajaId) {
+  const inv = STATE.db.inversiones.find(i => i.id === invId);
+  const b = inv?.bajas?.find(x => x.id === bajaId);
+  if (!b) return;
+  if (!confirm(`¿Eliminar este registro? Las ${b.cantidad} unidad(es) vuelven al inventario.`)) return;
+  inv.bajas = inv.bajas.filter(x => x.id !== bajaId);
+  renderDetalleInv(invId);
+  toast('Registro eliminado — unidades devueltas al inventario', 'success');
+  await saveDb(['inversiones']);
+}
+
+
+/* ============================================================
+   USUARIOS — el administrador cambia el PIN de un usuario
+   Sin pedir el PIN anterior (el usuario lo pudo haber olvidado), pero
+   sí el PIN del administrador para confirmar.
+   ============================================================ */
+function abrirCambiarPinUsuario(id) {
+  const u = window.__CURRENT_USER;
+  if (u && !u.isAdmin) return toast('Solo el administrador puede cambiar PINs', 'error');
+  const usr = (window._gestionUsuariosLista || []).find(x => x.id === id);
+  if (!usr) return;
+  let ov = document.getElementById('modal-pin-usuario');
+  if (!ov) { ov = document.createElement('div'); ov.className = 'modal-overlay'; ov.id = 'modal-pin-usuario'; document.body.appendChild(ov); }
+  const campo = (id, label, ph) => `<div class="form-group" style="margin-bottom:12px;"><label>${label}</label>
+    <input type="password" inputmode="numeric" maxlength="8" class="form-control" id="${id}" placeholder="${ph}" autocomplete="new-password"
+      oninput="this.value=this.value.replace(/\\D/g,'')" onkeydown="if(event.key==='Enter')guardarPinUsuario('${usr.id}')"
+      style="text-align:center;letter-spacing:.3em;font-weight:700;height:46px;"></div>`;
+  ov.innerHTML = `
+    <div class="modal" style="max-width:400px;width:100%;">
+      <div class="modal-title">Cambiar PIN de ${escAttr(nombreUsuarioMostrar(usr))}</div>
+      <p style="color:var(--muted);font-size:.84rem;margin:-4px 0 14px;">El usuario entrará con este nuevo código. Debe tener entre 4 y 8 dígitos y no puede ser el de otra persona.</p>
+      ${campo('pu-nuevo', 'Nuevo PIN', '4 a 8 dígitos')}
+      ${campo('pu-conf', 'Repetir nuevo PIN', 'Repetir PIN')}
+      ${campo('pu-admin', 'Tu PIN de administrador', 'Para confirmar')}
+      <div id="pu-error" style="display:none;color:var(--red);font-size:.8rem;font-weight:600;text-align:center;margin-top:4px;"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal('modal-pin-usuario')">Cancelar</button>
+        <button class="btn btn-primary" onclick="guardarPinUsuario('${usr.id}')">Guardar PIN</button>
+      </div>
+    </div>`;
+  openModal('modal-pin-usuario');
+  setTimeout(() => document.getElementById('pu-nuevo')?.focus(), 150);
+}
+
+async function guardarPinUsuario(id) {
+  const v = k => (document.getElementById(k)?.value || '').trim();
+  const err = document.getElementById('pu-error');
+  const fallo = t => { if (err) { err.textContent = t; err.style.display = 'block'; } };
+  const nuevo = v('pu-nuevo'), conf = v('pu-conf'), adm = v('pu-admin');
+  if (!/^\d{4,8}$/.test(nuevo)) return fallo('El PIN debe tener entre 4 y 8 dígitos.');
+  if (nuevo !== conf) return fallo('Los PIN no coinciden.');
+  if (await sha256(adm) !== localStorage.getItem('fp_pin_hash')) return fallo('Tu PIN de administrador es incorrecto.');
+  const h = await sha256(nuevo);
+  if (await _pinRepetido(h, id)) return fallo('Ese PIN ya lo usa otra persona. Elige uno distinto.');
+  try {
+    await window.__FB.updateUsuario(id, { pinHash: h });
+    const usr = (window._gestionUsuariosLista || []).find(x => x.id === id);
+    if (usr) usr.pinHash = h;
+    closeModal('modal-pin-usuario');
+    toast(`PIN de ${usr ? nombreUsuarioMostrar(usr) : 'usuario'} actualizado`, 'success');
+  } catch (e) { fallo('No se pudo guardar. Revisa tu conexión.'); }
+}

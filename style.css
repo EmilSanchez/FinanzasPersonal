@@ -1958,7 +1958,7 @@ input:hover, select:hover, textarea:hover, label:hover { filter: none; }
 .vh-dev-camino:hover { background: #ede9fe; }
 .vh-dev-reventa { background: var(--accent-light); color: var(--accent); }
 .vh-dev-perdida { background: #fef2f2; color: var(--red); border-color: #fecaca; }
-.inv-ventas-table tbody tr.vh-fila-devuelta td:not(:nth-child(8)):not(:last-child) { opacity: .7; }
+.inv-ventas-table tbody tr.vh-fila-devuelta td:not(:nth-child(6)):not(:last-child) { opacity: .7; }
 @keyframes vhFilaActualizada { 0%, 30% { background-color: #ede9fe; } 100% { background-color: transparent; } }
 .inv-ventas-table tbody tr.vh-fila-actualizada td { animation: vhFilaActualizada 1.4s ease both; }
 .dev-aviso { font-size: .8rem; line-height: 1.5; padding: 10px 12px; border-radius: 9px; background: #f5f3ff; border: 1px solid #ddd6fe; color: #5b21b6; }
