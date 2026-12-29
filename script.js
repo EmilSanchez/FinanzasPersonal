@@ -9984,8 +9984,11 @@ function renderBilleteras() {
   // Ocultas por usuario en localStorage (no compartido entre usuarios)
   const _ocultasKey = `fp_bill_ocultas_${window.__CURRENT_USER?.id||'admin'}`;
   const _ocultasSet = new Set(JSON.parse(localStorage.getItem(_ocultasKey)||'[]'));
-  const list    = all.filter(b => !_ocultasSet.has(b.id));
-  const ocultas = all.filter(b => _ocultasSet.has(b.id));
+  // Ordenadas de la que tiene más saldo a la que tiene menos
+  const _saldos = new Map(all.map(b => [b.id, saldoBilletera(b.id)]));
+  const _porSaldo = (a, b) => (_saldos.get(b.id) - _saldos.get(a.id)) || String(a.nombre).localeCompare(String(b.nombre));
+  const list    = all.filter(b => !_ocultasSet.has(b.id)).sort(_porSaldo);
+  const ocultas = all.filter(b => _ocultasSet.has(b.id)).sort(_porSaldo);
 
   const totalGeneral = list.reduce((a,b)=>a+saldoBilletera(b.id),0);
 
@@ -9997,7 +10000,7 @@ function renderBilleteras() {
           <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:2px;">Total en billeteras</div>
           <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;">
             <div style="font-size:1.7rem;font-weight:800;color:${totalGeneral>=0?'var(--green)':'var(--red)'};line-height:1;">${fmt(totalGeneral)}</div>
-            <div style="font-size:.72rem;color:var(--muted);">${list.length} billetera${list.length!==1?'s':''}${ocultas.length?' · '+ocultas.length+' oculta'+(ocultas.length!==1?'s':''):''}</div>
+            <div style="font-size:.72rem;color:var(--muted);">${list.length} billetera${list.length!==1?'s':''}${ocultas.length?' · '+ocultas.length+' oculta'+(ocultas.length!==1?'s':''):''} · de mayor a menor saldo</div>
           </div>
         </div>
         <!-- Botones: columna en móvil, fila en desktop -->
@@ -10041,7 +10044,7 @@ function renderBilleteras() {
     const numIng = STATE.db.ingresos.filter(i=>i.billeteraId===b.id && i.cat!=='Transferencia').length;
     const numGas = STATE.db.gastos.filter(g=>g.billeteraId===b.id && g.cat!=='Transferencia').length;
     return `
-    <div class="bill-card" style="border-top:3px solid ${color};">
+    <div class="bill-card" data-bill-id="${b.id}" style="border-top:3px solid ${color};">
       <div class="bill-card-header">
         <div class="bill-icon-wrap" style="background:${color}1a;color:${color};">${svgIcon}</div>
         <div class="bill-info">
@@ -10083,14 +10086,17 @@ function renderBilleteras() {
   }
   if(empty) empty.style.display = 'none';
 
+  // Si ya estás viendo el módulo, las tarjetas se deslizan a su nuevo lugar
+  const _antes = (STATE.currentPage === 'billeteras') ? _posicionesBilleteras(grid) : null;
   // Billeteras visibles (puede estar vacío si todas están ocultas)
   grid.innerHTML = list.length
     ? list.map(b => billCard(b, false)).join('')
     : '<p style="color:var(--muted);font-size:.85rem;grid-column:1/-1;padding:8px 0;">Todas las billeteras están ocultas. Expande la sección de abajo para verlas.</p>';
 
+  if (_antes) _animarReordenBilleteras(grid, _antes);
   // Sección ocultas (el elemento siempre existe en el HTML)
   const ocultasEl = document.getElementById('bill-ocultas-sec');
-  if (!ocultasEl) return;
+  if (!ocultasEl) { renderTablaTransferencias(); return; }
   if (ocultas.length) {
     const expanded = localStorage.getItem('bill_ocultas_expanded') === 'true';
     ocultasEl.innerHTML = `
@@ -10109,6 +10115,35 @@ function renderBilleteras() {
   }
 
   renderTablaTransferencias();
+}
+
+// ── Reordenamiento animado de billeteras (técnica FLIP) ──
+// Se guarda dónde estaba cada tarjeta, se redibuja ya ordenada y cada una
+// parte de su posición anterior hasta la nueva con un movimiento suave.
+function _posicionesBilleteras(grid) {
+  const m = new Map();
+  grid.querySelectorAll('.bill-card[data-bill-id]').forEach(el => m.set(el.dataset.billId, el.getBoundingClientRect()));
+  return m.size ? m : null;
+}
+function _animarReordenBilleteras(grid, antes) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  grid.querySelectorAll('.bill-card[data-bill-id]').forEach((el, i) => {
+    const r0 = antes.get(el.dataset.billId);
+    const r1 = el.getBoundingClientRect();
+    if (!r0) { // billetera nueva o que se volvió a mostrar
+      el.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,.8,.3,1)', delay: 80 });
+      return;
+    }
+    const dx = r0.left - r1.left, dy = r0.top - r1.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    el.style.zIndex = '2';
+    const a = el.animate([
+      { transform: `translate(${dx}px, ${dy}px)` },
+      { transform: `translate(${dx * .4}px, ${dy * .4}px) scale(1.02)`, offset: .45 },
+      { transform: 'none' }
+    ], { duration: 650, easing: 'cubic-bezier(.45,.05,.25,1)', delay: Math.min(i, 6) * 30 });
+    a.onfinish = a.oncancel = () => { el.style.zIndex = ''; };
+  });
 }
 
 /* ── Acceso rápido: ingreso/gasto desde cualquier módulo ── */
