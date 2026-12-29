@@ -388,7 +388,7 @@ body::before { background: linear-gradient(180deg, #f7f7f8 0%, #efeff1 100%) !im
 /* Bienvenida al ingresar */
 .bienvenida { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
   background: rgba(247, 247, 248, .0); transition: background-color .5s ease; pointer-events: none; }
-.bienvenida.on { background: rgba(247, 247, 248, .94); pointer-events: auto; }
+.bienvenida.on { background: rgba(247, 247, 248, .985); pointer-events: auto; }
 .bv-caja { text-align: center; opacity: 0; transform: translate3d(0, 18px, 0) scale(.97);
   transition: opacity .6s ease .1s, transform .7s cubic-bezier(.22, .8, .3, 1) .1s; }
 .bienvenida.on .bv-caja { opacity: 1; transform: none; }
@@ -400,8 +400,10 @@ body::before { background: linear-gradient(180deg, #f7f7f8 0%, #efeff1 100%) !im
 .bv-aro circle { fill: none; stroke: #15803d; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1;
   transition: stroke-dashoffset 1.1s cubic-bezier(.45, .05, .25, 1) .25s; }
 .bienvenida.on .bv-aro circle { stroke-dashoffset: 0; }
-.bv-saludo { font-size: 1.05rem; color: #6b7280; font-weight: 500; }
-.bv-nombre { font-size: clamp(2.2rem, 6vw, 3.4rem); font-weight: 900; letter-spacing: -.03em; color: #111827; line-height: 1.1; margin-top: 2px; }
+.bv-saludo { font-size: .78rem; color: #6b7280; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 10px; }
+.bv-frase { font-size: 1.08rem; color: #4b5563; margin-top: 12px; max-width: 30ch; margin-left: auto; margin-right: auto; line-height: 1.45; }
+.bv-caja { padding: 0 24px; max-width: 760px; }
+.bv-nombre { font-size: clamp(2rem, 5.5vw, 3.2rem); text-wrap: balance; font-weight: 900; letter-spacing: -.03em; color: #111827; line-height: 1.1; margin-top: 2px; }
 .bv-sub { display: inline-flex; align-items: center; gap: 5px; margin-top: 18px; font-size: .82rem; color: #6b7280; font-weight: 500; }
 .bv-pt { width: 5px; height: 5px; border-radius: 50%; background: #111827; animation: bvPt 1s ease-in-out infinite; }
 .bv-pt:nth-child(2) { animation-delay: .15s; } .bv-pt:nth-child(3) { animation-delay: .3s; margin-right: 6px; }
@@ -489,7 +491,7 @@ let usuarios=[],buf='';
 // esperas de red en fila (y una petición extra por cada usuario) antes de
 // poder ver siquiera la lista.
 const LOGIN_CACHE='fp_login_cache';
-let adminPerfilNombre='Administrador',adminPerfilFoto='',adminPinRemoto=null;
+let adminPerfilNombre='Administrador',adminPerfilFoto='',adminPinRemoto=null,adminUltimoIngreso=null;
 try{
   const c=JSON.parse(localStorage.getItem(LOGIN_CACHE)||'null');
   if(c){usuarios=c.usuarios||[];adminPerfilNombre=c.adminNombre||adminPerfilNombre;adminPerfilFoto=c.adminFoto||'';}
@@ -509,6 +511,7 @@ async function cargarDesdeNube(){
     const d=cfgSnap.data();
     if(d.perfilNombre)adminPerfilNombre=d.perfilNombre;
     if(d.perfilFoto)adminPerfilFoto=d.perfilFoto;
+    if(d.ultimoIngreso)adminUltimoIngreso=d.ultimoIngreso;
     if(d.pin&&d.pin.length===64){adminPinRemoto=d.pin;localStorage.setItem('fp_pin_hash',d.pin);}
   }
   if(usSnap||cfgSnap){
@@ -605,7 +608,7 @@ window.psubmit=async function(){
   if(quien.user&&quien.user.activo===false){verPad();mostrarError('Cuenta desactivada. Contacta al administrador.',4000);return;}
   localStorage.removeItem(BLOQ);
   const nombre=quien.admin?adminPerfilNombre:(quien.user.perfilNombre||quien.user.nombre);
-  mostrarBienvenida(String(nombre||'').split(' ')[0],quien.admin?adminPerfilFoto:(quien.user.perfilFoto||''));
+  mostrarBienvenida(String(nombre||'').split(' ')[0],quien.admin?adminPerfilFoto:(quien.user.perfilFoto||''),quien.admin?adminUltimoIngreso:quien.user.ultimoIngreso);
   const su=quien.admin?{isAdmin:true}:{id:quien.user.id,nombre:quien.user.nombre,isAdmin:false};
   localStorage.setItem(SK,JSON.stringify({ts:Date.now(),user:su}));
   // Registrar el ingreso sin hacer esperar más de 1,5 s
@@ -615,16 +618,68 @@ window.psubmit=async function(){
 };
 
 // ── Saludo al entrar: pantalla de bienvenida clara y visible ──
-function mostrarBienvenida(nombre,foto){
-  const h=new Date().getHours();
-  const saludo=h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches';
+// Saludo según el momento: fechas especiales, madrugada, cuánto hace que no
+// entraba, días de pago, cierre de mes, día de la semana y hora del día.
+// Cada situación tiene varias frases para que no se repita siempre la misma.
+function saludoContextual(n,ultimo,ahora=new Date()){
+  const h=ahora.getHours(),dow=ahora.getDay(),d=ahora.getDate(),m=ahora.getMonth()+1;
+  const finMes=new Date(ahora.getFullYear(),m,0).getDate();
+  const al=a=>a[Math.floor(Math.random()*a.length)];
+  const u=ultimo?new Date(ultimo):null;
+  const dias=u&&!isNaN(u)?(ahora-u)/864e5:null;
+  const mismoDia=u&&u.toDateString()===ahora.toDateString();
+  const madrugada=h<5;
+
+  // Fechas especiales
+  if(m===12&&(d===24||d===25))return{t:al([`Feliz Navidad, ${n}`,`¡Felices fiestas, ${n}!`]),s:al(['Disfruta estos días; tus cuentas están en orden.','Un regalo para ti: tus finanzas al día.'])};
+  if(m===12&&d===31)return{t:madrugada?`¿Despidiendo el año, ${n}?`:`Último día del año, ${n}`,s:al(['Cierra el año sabiendo exactamente dónde está tu dinero.','Buen momento para hacer el balance final.'])};
+  if(m===1&&d===1)return{t:al([`¡Feliz año nuevo, ${n}!`,`Año nuevo, cuentas nuevas, ${n}`]),s:'Empecemos el año con el pie derecho.'};
+  if(m===1&&d<=7)return{t:al([`Año nuevo, metas nuevas, ${n}`,`Arrancando el año, ${n}`]),s:'Un buen momento para fijar tu presupuesto.'};
+  if(m===12&&d>=26)return{t:madrugada?`¿De madrugada, ${n}?`:al([`Se acaba el año, ${n}`,`Recta final del año, ${n}`]),s:al(['Revisemos cómo cerraste el año.','Quedan pocos días: pon tus cuentas al día.'])};
+
+  // Madrugada
+  if(madrugada)return{t:al([`¿De madrugada, ${n}?`,`¿Sin dormir, ${n}?`,`Trasnochando, ${n}`]),s:al(['Las cuentas claras no tienen horario.','Revisemos rápido y a descansar.','El mundo duerme, tus finanzas no.'])};
+
+  // Cuánto hace que no entraba
+  if(dias!==null&&dias>=30)return{t:`¡Cuánto tiempo, ${n}!`,s:`Hace más de ${Math.floor(dias/30)===1?'un mes':Math.floor(dias/30)+' meses'} que no entrabas. Pongámonos al día.`};
+  if(dias!==null&&dias>=7)return{t:al([`Qué bueno verte de nuevo, ${n}`,`¡Volviste, ${n}!`]),s:`Han pasado ${Math.floor(dias)} días. Veamos qué ha cambiado.`};
+  if(mismoDia&&dias<1/24)return{t:al([`De nuevo por aquí, ${n}`,`Otra vez tú, ${n}`]),s:'Todo sigue como lo dejaste.'};
+
+  // Días de pago y cierre de mes
+  if(d===15||d===finMes||(d===30&&finMes===31))return{t:al([`Día de pago, ${n}`,`Llegó la quincena, ${n}`]),s:'Buen momento para registrar tus ingresos.'};
+  if(d>=finMes-2)return{t:al([`Cerrando el mes, ${n}`,`Fin de mes a la vista, ${n}`]),s:'Revisa tus gastos fijos antes de que termine.'};
+  if(d<=2)return{t:al([`Mes nuevo, ${n}`,`Arranca el mes, ${n}`]),s:'Empieza con tus pagos fijos bajo control.'};
+
+  // Día de la semana
+  if(dow===1&&h<12)return{t:al([`Feliz lunes, ${n}`,`A empezar la semana, ${n}`]),s:'Arranca la semana con las cuentas en orden.'};
+  if(dow===5&&h>=12)return{t:al([`¡Por fin viernes, ${n}!`,`Llegó el viernes, ${n}`]),s:'Antes del fin de semana, un vistazo a tu presupuesto.'};
+  if(dow===0||dow===6)return{t:al([`Buen fin de semana, ${n}`,`Hola, ${n}. ¿Descansando?`]),s:al(['Un ratito para tus finanzas y a disfrutar.','Ideal para planear la semana que viene.'])};
+
+  // Hora del día
+  if(h<7)return{t:al([`Madrugaste, ${n}`,`Temprano hoy, ${n}`]),s:'Empezar temprano siempre rinde.'};
+  if(h<12)return{t:al([`Buenos días, ${n}`,`Buen día, ${n}`]),s:al(['Que sea un día productivo.','Empecemos el día con las cuentas claras.','Un café y tus finanzas al día.'])};
+  if(h<14)return{t:al([`Buen provecho, ${n}`,`Hora del almuerzo, ${n}`]),s:'Una pausa para revisar tus finanzas.'};
+  if(h<19)return{t:al([`Buenas tardes, ${n}`,`¿Qué tal la tarde, ${n}?`]),s:al(['Veamos cómo va tu día.','Repasemos tus movimientos de hoy.'])};
+  if(h<22)return{t:al([`Buenas noches, ${n}`,`Buena noche, ${n}`]),s:al(['Repasemos cómo te fue hoy.','Cierra el día con todo registrado.'])};
+  return{t:al([`Cerrando el día, ${n}`,`Ya es tarde, ${n}`]),s:'Un último vistazo antes de descansar.'};
+}
+window.__saludoContextual=saludoContextual;window.__bienvenida=(...a)=>mostrarBienvenida(...a);
+
+function mostrarBienvenida(nombre,foto,ultimo){
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const n=nombre||'de nuevo';
+  const {t,s:sub}=saludoContextual(esc(n),ultimo);
+  const ahora=new Date();
+  let fecha=ahora.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
+  fecha=fecha.charAt(0).toUpperCase()+fecha.slice(1);
+  const hora=ahora.toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'});
   const w=document.createElement('div');w.className='bienvenida';
   const inicial=(nombre||'?').charAt(0).toUpperCase();
-  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   w.innerHTML=`<div class="bv-caja">
     <div class="bv-av">${foto?`<img src="${esc(foto)}" alt="">`:esc(inicial)}<svg class="bv-aro" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" pathLength="1"/></svg></div>
-    <div class="bv-saludo">${saludo},</div>
-    <div class="bv-nombre">${esc(nombre||'bienvenido')}</div>
+    <div class="bv-saludo">${esc(fecha)} · ${esc(hora)}</div>
+    <div class="bv-nombre">${t}</div>
+    <div class="bv-frase">${esc(sub)}</div>
     <div class="bv-sub"><span class="bv-pt"></span><span class="bv-pt"></span><span class="bv-pt"></span>Preparando tus finanzas</div></div>`;
   document.body.appendChild(w);
   requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('on')));
