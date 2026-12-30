@@ -1,0 +1,63 @@
+/* ════════════════════════════════════════════════════════════════
+   DECORACIÓN DE TEMPORADA (temporada.js)
+   Luces arriba y partículas en un lienzo. Nada recibe clics: las capas
+   tienen pointer-events:none y la interacción con la nieve se detecta
+   desde la ventana, solo donde no hay botones ni campos.
+   ════════════════════════════════════════════════════════════════ */
+.tp-luces { position: fixed; top: 0; left: 0; right: 0; height: 34px; z-index: 9000; pointer-events: none; overflow: hidden; }
+.tp-luces svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tp-luces path { fill: none; stroke: rgba(55, 65, 81, .55); stroke-width: 1.3; }
+html[data-tema="oscuro"] .tp-luces path { stroke: rgba(210, 214, 220, .32); }
+.tp-foco { position: absolute; width: 7px; height: 10px; margin: -1px 0 0 -3.5px; transform: rotate(var(--rot, 0deg)); transform-origin: 50% 0; }
+.tp-foco::before { content: ''; position: absolute; left: 1.5px; top: 0; width: 4px; height: 3px; border-radius: 1px; background: #4b5563; }
+.tp-foco i { position: absolute; left: 0; top: 2.5px; width: 7px; height: 8px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: var(--c); box-shadow: 0 0 6px 2px var(--g), 0 0 14px 4px var(--g2);
+  animation: tpParpadeo var(--d, 2.4s) ease-in-out var(--dl, 0s) infinite; }
+@keyframes tpParpadeo { 0%, 100% { opacity: 1; } 45% { opacity: 1; } 55% { opacity: .28; } 70% { opacity: .9; } }
+.tp-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 8999; pointer-events: none; }
+
+/* Mientras se arma una bola de nieve */
+html.tp-sobre-nieve, html.tp-sobre-nieve * { cursor: grab !important; }
+html.tp-agarrando, html.tp-agarrando * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+
+/* Pista de la primera vez */
+.tp-pista { position: fixed; left: 50%; bottom: 58px; z-index: 9001; transform: translate(-50%, 10px); opacity: 0; pointer-events: none;
+  padding: 8px 14px; border-radius: 999px; font: 600 12.5px/1.2 'Inter', system-ui, sans-serif; white-space: nowrap;
+  background: rgba(17, 24, 39, .88); color: #fff; box-shadow: 0 8px 24px rgba(17, 24, 39, .2);
+  transition: opacity .5s ease, transform .5s cubic-bezier(.22, .8, .3, 1); }
+.tp-pista.on { opacity: 1; transform: translate(-50%, 0); }
+html[data-tema="oscuro"] .tp-pista { background: rgba(243, 244, 246, .94); color: #1e2024; }
+@media (max-width: 768px) { .tp-pista { bottom: 112px; } }
+
+/* Botón de música (login y celular) */
+.tp-musica-flot { position: fixed; right: 16px; bottom: 16px; z-index: 9002; width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; border: 1px solid rgba(17, 24, 39, .1);
+  background: rgba(255, 255, 255, .9); color: #111827; box-shadow: 0 6px 18px rgba(17, 24, 39, .12); }
+html[data-tema="oscuro"] .tp-musica-flot { background: rgba(40, 42, 47, .94); color: #e8e9ec; border-color: rgba(255, 255, 255, .12); }
+.tp-musica-flot svg, .tp-btn-musica svg { width: 17px; height: 17px; }
+.tp-ico-off { display: none; }
+.tp-mute .tp-ico-on { display: none; } .tp-mute .tp-ico-off { display: block; }
+.tp-btn-musica.tp-sonando .tp-ico-on, .tp-musica-flot.tp-sonando .tp-ico-on { animation: tpNota 1.6s ease-in-out infinite; transform-origin: 50% 80%; }
+@keyframes tpNota { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) translateY(-1px); } }
+
+/* Interruptores de Configuración */
+.tp-ajustes { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(17, 24, 39, .07); }
+html[data-tema="oscuro"] .tp-ajustes { border-top-color: rgba(255, 255, 255, .08); }
+.tp-fila { display: flex; align-items: center; gap: 12px; }
+.tp-fila-txt { flex: 1; min-width: 0; }
+.tp-fila-t { font-size: .84rem; font-weight: 600; color: var(--text); }
+.tp-fila-s { font-size: .74rem; color: var(--muted); margin-top: 1px; }
+.tp-switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; }
+.tp-switch input { position: absolute; inset: 0; opacity: 0; margin: 0; z-index: 1; }
+.tp-switch span { position: absolute; inset: 0; border-radius: 99px; background: #d1d5db; transition: background-color .25s ease; }
+.tp-switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .25s cubic-bezier(.22, .8, .3, 1); }
+.tp-switch input:checked + span { background: #111827; }
+.tp-switch input:checked + span::after { transform: translateX(16px); }
+html[data-tema="oscuro"] .tp-switch span { background: #4a4e56 !important; }
+html[data-tema="oscuro"] .tp-switch input:checked + span { background: #f3f4f6 !important; }
+html[data-tema="oscuro"] .tp-switch input:checked + span::after { background: #1e2024; }
+html[data-tema="oscuro"] .tp-switch input { background: transparent !important; }
+
+@media (prefers-reduced-motion: reduce) { .tp-foco i { animation: none; } }
+@media print { .tp-luces, .tp-canvas, .tp-musica-flot, .tp-pista { display: none !important; } }
