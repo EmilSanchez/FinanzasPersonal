@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#f4f4f5">
 <title>Finanzas PRO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -411,6 +412,15 @@ body::before { background: linear-gradient(180deg, #f7f7f8 0%, #efeff1 100%) !im
 @media (prefers-reduced-motion: reduce) { .bv-caja, .bv-aro circle, .bienvenida { transition: none; } .bv-pt { animation: none; } }
 </style>
 <link rel="stylesheet" href="login-fx.css">
+<script>
+/* Tema guardado en este dispositivo (lo elige el usuario en Configuración) */
+(function () { try {
+  var t = localStorage.getItem('fp_tema') || 'claro';
+  var o = t === 'oscuro' || (t === 'sistema' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-tema', o ? 'oscuro' : 'claro');
+  var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', o ? '#0c0d10' : '#f4f4f5');
+} catch (e) {} })();
+</script>
 </head>
 <body>
 

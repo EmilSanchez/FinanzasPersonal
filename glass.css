@@ -1057,3 +1057,22 @@ button:not(:disabled):not(.nav-btn):not(.bnav-btn):not(.drawer-item):not(.qs-ite
 @media (max-width: 768px) { .cfg-ing-lista { max-height: 360px !important; } .cfg-ing-fecha { margin-left: 0; } }
 .cfg-ing-vacio { color: var(--muted); font-size: .84rem; text-align: center; padding: 28px 12px; }
 .cfg-ing-chip.on, .cfg-ing-chip.on:hover { background: #111827 !important; color: #fff !important; border-color: #111827 !important; filter: none !important; }
+
+/* Selector de tema (Configuración) */
+.tema-opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tema-op { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 10px 9px; border-radius: 12px;
+  border: 1.5px solid rgba(17, 24, 39, .1); background: transparent; font-size: .8rem; font-weight: 600; color: var(--text);
+  transition: border-color .25s ease, background-color .25s ease; }
+.tema-op:hover { background: rgba(17, 24, 39, .03); }
+.tema-op.on { border-color: var(--text); }
+.tema-prev { position: relative; width: 100%; height: 54px; border-radius: 8px; overflow: hidden; display: block; }
+.tema-prev i { position: absolute; left: 0; top: 0; bottom: 0; width: 28%; }
+.tema-prev b { position: absolute; left: 36%; right: 10%; height: 9px; border-radius: 3px; }
+.tema-prev b:nth-of-type(1) { top: 12px; } .tema-prev b:nth-of-type(2) { top: 28px; right: 30%; }
+.tp-claro { background: #f4f4f5; border: 1px solid #e5e7eb; } .tp-claro i { background: #fff; } .tp-claro b { background: #d1d5db; }
+.tp-oscuro { background: #0c0d10; border: 1px solid #23262c; } .tp-oscuro i { background: #15171b; } .tp-oscuro b { background: #3a3e46; }
+.tp-sistema { background: linear-gradient(110deg, #f4f4f5 50%, #0c0d10 50%); border: 1px solid #c9ccd2; }
+.tp-sistema i { background: #fff; } .tp-sistema b { background: linear-gradient(110deg, #d1d5db 50%, #3a3e46 50%); }
+html[data-tema="oscuro"] .tema-op { border-color: rgba(255, 255, 255, .12); }
+html[data-tema="oscuro"] .tema-op:hover { background: rgba(255, 255, 255, .04); }
+html[data-tema="oscuro"] .tema-op.on { border-color: #f3f4f6; }
