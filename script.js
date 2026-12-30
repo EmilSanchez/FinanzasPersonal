@@ -11067,3 +11067,24 @@ async function guardarPinUsuario(id) {
     toast(`PIN de ${usr ? nombreUsuarioMostrar(usr) : 'usuario'} actualizado`, 'success');
   } catch (e) { fallo('No se pudo guardar. Revisa tu conexión.'); }
 }
+
+/* ============================================================
+   TEMA CLARO / OSCURO
+   ============================================================ */
+function _temaEsOscuro(t) { return t === 'oscuro' || (t === 'sistema' && window.matchMedia('(prefers-color-scheme: dark)').matches); }
+function aplicarTema(t, animar) {
+  const html = document.documentElement;
+  if (animar) { html.classList.add('tema-cambiando'); clearTimeout(aplicarTema._t); aplicarTema._t = setTimeout(() => html.classList.remove('tema-cambiando'), 450); }
+  const oscuro = _temaEsOscuro(t);
+  html.setAttribute('data-tema', oscuro ? 'oscuro' : 'claro');
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', oscuro ? '#0c0d10' : '#f4f4f5');
+  const btn = document.getElementById('btn-tema'); if (btn) btn.title = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+  document.querySelectorAll('.tema-txt').forEach(e => { e.textContent = oscuro ? 'Modo claro' : 'Modo oscuro'; });
+  document.querySelectorAll('[data-tema-op]').forEach(b => { const on = b.dataset.temaOp === t; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  // Gráficas dibujadas con colores fijos: se redibujan
+  try { if (STATE.currentPage === 'reportes' && typeof renderReportes === 'function') renderReportes(); } catch (e) {}
+}
+function elegirTema(t) { localStorage.setItem('fp_tema', t); aplicarTema(t, true); }
+function alternarTema() { elegirTema(document.documentElement.getAttribute('data-tema') === 'oscuro' ? 'claro' : 'oscuro'); }
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if ((localStorage.getItem('fp_tema') || 'claro') === 'sistema') aplicarTema('sistema', true); });
+document.addEventListener('DOMContentLoaded', () => aplicarTema(localStorage.getItem('fp_tema') || 'claro', false));

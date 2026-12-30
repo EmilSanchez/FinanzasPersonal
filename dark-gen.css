@@ -1,0 +1,157 @@
+/* GENERADO AUTOMÁTICAMENTE con tools/gen_dark.py a partir de style.css y glass.css:
+   equivalentes oscuros de los colores claros fijos. Los ajustes finos van en dark.css. */
+/* ── generado desde style.css ── */
+html[data-tema="oscuro"] .lock-card { background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] .sidebar-brand { border-bottom: 1px solid var(--oc-borde) !important; }
+html[data-tema="oscuro"] .sidebar-brand span { color: var(--oc-mut) !important; }
+html[data-tema="oscuro"] .nav-btn:hover { background: rgba(255, 255, 255, 0.03) !important; }
+html[data-tema="oscuro"] .sidebar-bottom { border-top: 1px solid var(--oc-borde) !important; }
+html[data-tema="oscuro"] .sidebar-bottom button { color: var(--oc-mut) !important; }
+html[data-tema="oscuro"] .sidebar-bottom button:hover { background: rgba(255, 255, 255, 0.03) !important; color: var(--oc-suave) !important; }
+html[data-tema="oscuro"] .bottom-nav { background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] .dash-eye-btn { background: rgba(255, 255, 255, 0.05) !important; border: 1px solid var(--oc-borde) !important; }
+html[data-tema="oscuro"] .dash-eye-btn:hover { background: rgba(255, 255, 255, 0.09) !important; border-color: var(--oc-borde) !important; }
+html[data-tema="oscuro"] .save-spinner { border: 3px solid var(--oc-borde) !important; border-top-color: var(--oc-borde) !important; }
+html[data-tema="oscuro"] .mov-btn-ingreso { background: #f3f4f6 !important; color: #0c0d10 !important; }
+html[data-tema="oscuro"] .mov-btn-ingreso svg[stroke="#fff"], html[data-tema="oscuro"] .mov-btn-ingreso svg[stroke="white"] { stroke: #0c0d10 !important; }
+html[data-tema="oscuro"] .mov-btn-ingreso:hover { background: #f3f4f6 !important; color: #0c0d10 !important; }
+html[data-tema="oscuro"] .loading-spinner { border: 4px solid var(--oc-borde) !important; border-top-color: var(--oc-borde) !important; }
+html[data-tema="oscuro"] .bill-bar-btn-pri { background: #f3f4f6 !important; color: #0c0d10 !important; }
+html[data-tema="oscuro"] .bill-bar-btn-pri svg[stroke="#fff"], html[data-tema="oscuro"] .bill-bar-btn-pri svg[stroke="white"] { stroke: #0c0d10 !important; }
+html[data-tema="oscuro"] .inv-thumb { background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] .inv-ventas-table tbody tr.vh-fila-sale td { background: var(--red-light) !important; }
+html[data-tema="oscuro"] .stk-pill { color: var(--yellow) !important; background: var(--yellow-light) !important; }
+html[data-tema="oscuro"] .stk-row-orange { background: var(--yellow-light) !important; color: var(--yellow) !important; }
+html[data-tema="oscuro"] .vh-dev-camino { background: rgba(255, 255, 255, 0.035) !important; color: var(--purple) !important; }
+html[data-tema="oscuro"] .vh-dev-camino:hover { background: rgba(255, 255, 255, 0.035) !important; }
+html[data-tema="oscuro"] .vh-dev-perdida { background: var(--red-light) !important; }
+html[data-tema="oscuro"] .dev-aviso { background: rgba(255, 255, 255, 0.035) !important; }
+html[data-tema="oscuro"] .stk-row-purple { background: rgba(255, 255, 255, 0.035) !important; color: var(--purple) !important; }
+html[data-tema="oscuro"] .stk-row-red { background: var(--red-light) !important; }
+/* ── generado desde glass.css ── */
+html[data-tema="oscuro"] { background: var(--oc-s2) !important; }
+html[data-tema="oscuro"] body::before { background: radial-gradient(38vmax 34vmax at 12% 8%,  rgba(124, 108, 255, .30), transparent 60%),
+    radial-gradient(34vmax 30vmax at 92% 12%, rgba(56, 189, 248, .22), transparent 60%),
+    radial-gradient(40vmax 36vmax at 85% 88%, rgba(244, 114, 182, .18), transparent 60%),
+    radial-gradient(36vmax 32vmax at 8% 92%,  rgba(52, 211, 153, .16), transparent 60%),
+    linear-gradient(160deg, var(--oc-s2) 0%, var(--oc-s2) 100%) !important; }
+html[data-tema="oscuro"] .section, html[data-tema="oscuro"] .stat-card, html[data-tema="oscuro"] .debt-card, html[data-tema="oscuro"] .prestamo-card, html[data-tema="oscuro"] .bill-card, html[data-tema="oscuro"] .pass-card, html[data-tema="oscuro"] .chart-card, html[data-tema="oscuro"] .config-item, html[data-tema="oscuro"] .gf-card, html[data-tema="oscuro"] .inv-card, html[data-tema="oscuro"] .rec-card, html[data-tema="oscuro"] .pend-card, html[data-tema="oscuro"] #bill-total-bar > div:first-child, html[data-tema="oscuro"] .gf-resumen { background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] .section .section, html[data-tema="oscuro"] .section .stat-card, html[data-tema="oscuro"] .section .debt-card, html[data-tema="oscuro"] .section .bill-card { background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] .form-control { background: var(--oc-s1) !important; border: 1px solid rgba(255, 255, 255, 0.126) !important; }
+html[data-tema="oscuro"] .form-control:focus { background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] .form-group label { color: var(--oc-mut) !important; }
+html[data-tema="oscuro"] .btn-primary:hover { background: #f3f4f6 !important; color: #0c0d10 !important; }
+html[data-tema="oscuro"] .btn-danger { color: var(--red) !important; }
+html[data-tema="oscuro"] .btn-ghost { background: var(--oc-s1) !important; border: 1px solid rgba(255, 255, 255, 0.126) !important; }
+html[data-tema="oscuro"] .btn-ghost:hover { background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] .data-table th { background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] .data-table td { border-color: rgba(255, 255, 255, 0.07) !important; }
+html[data-tema="oscuro"] .data-table tr:hover td { background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] .modal-overlay { background: rgba(255, 255, 255, 0.18) !important; }
+html[data-tema="oscuro"] .modal, html[data-tema="oscuro"] #modal-inv-form-overlay .modal { border: 1px solid var(--oc-borde) !important; }
+html[data-tema="oscuro"] .toast { background: var(--oc-s1) !important; border: 1px solid var(--oc-borde) !important; }
+html[data-tema="oscuro"] .dash-balance-hero { box-shadow: 0 18px 40px rgba(73, 54, 232, .32), inset 0 1px 0 rgba(255, 255, 255, .04) !important; }
+html[data-tema="oscuro"] .dash-balance-hero::after { background: radial-gradient(60% 90% at 100% 0%, rgba(255, 255, 255, 0.14), transparent 60%),
+    radial-gradient(50% 70% at 0% 100%, rgba(255, 255, 255, 0.06), transparent 60%) !important; }
+html[data-tema="oscuro"] .ah-icon-btn, html[data-tema="oscuro"] .ah-avatar { background: var(--oc-s1) !important; border: 1px solid rgba(255, 255, 255, 0.112) !important; }
+html[data-tema="oscuro"] .ah-icon-btn:hover, html[data-tema="oscuro"] .ah-avatar:hover { background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] .ah-offline { background: var(--yellow-light) !important; color: var(--yellow) !important; }
+html[data-tema="oscuro"] .sidebar-brand { border-bottom: 1px solid rgba(255, 255, 255, 0.084) !important; }
+html[data-tema="oscuro"] #sidebar-avatar { border-color: var(--oc-borde) !important; }
+html[data-tema="oscuro"] .sidebar-brand button[onclick="lockApp()"] { background: var(--oc-s1) !important; border: 1px solid rgba(255, 255, 255, 0.112) !important; }
+html[data-tema="oscuro"] .nav-btn { color: var(--oc-mut) !important; }
+html[data-tema="oscuro"] .nav-btn:hover { background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] .sidebar-bottom { border-top: 1px solid rgba(255, 255, 255, 0.084) !important; }
+html[data-tema="oscuro"] .bnav-glass { background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] .quick-overlay, html[data-tema="oscuro"] .drawer-overlay { background: rgba(255, 255, 255, 0.18) !important; }
+html[data-tema="oscuro"] .quick-sheet, html[data-tema="oscuro"] .bnav-more-drawer { background: var(--oc-s1) !important; border: 1px solid var(--oc-borde) !important; }
+html[data-tema="oscuro"] .drawer-handle { background: rgba(255, 255, 255, 0.18) !important; }
+html[data-tema="oscuro"] .qs-item { background: var(--oc-s1) !important; border: 1px solid rgba(255, 255, 255, 0.084) !important; }
+html[data-tema="oscuro"] .qs-item:active { background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] .drawer-item { color: var(--oc-txt) !important; }
+html[data-tema="oscuro"] .drawer-item:hover, html[data-tema="oscuro"] .drawer-item:active { background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] .dash-kpi { background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] .k-green .dk-val { color: var(--green) !important; }
+html[data-tema="oscuro"] .k-red .dk-val { color: var(--red) !important; }
+html[data-tema="oscuro"] .dl-row { border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important; }
+html[data-tema="oscuro"] .dl-ico.in { background: var(--green-light) !important; color: var(--green) !important; }
+html[data-tema="oscuro"] .dl-ico.out { background: var(--red-light) !important; color: var(--red) !important; }
+html[data-tema="oscuro"] .dl-amt.in { color: var(--green) !important; }
+html[data-tema="oscuro"] .dl-amt.out { color: var(--red) !important; }
+html[data-tema="oscuro"] .mov-resumen-mobile { background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] { background: var(--oc-s2) !important; }
+html[data-tema="oscuro"] body::before { background: linear-gradient(180deg, var(--oc-s2) 0%, var(--oc-s2) 100%) !important; }
+html[data-tema="oscuro"] .section, html[data-tema="oscuro"] .stat-card, html[data-tema="oscuro"] .debt-card, html[data-tema="oscuro"] .prestamo-card, html[data-tema="oscuro"] .bill-card, html[data-tema="oscuro"] .pass-card, html[data-tema="oscuro"] .chart-card, html[data-tema="oscuro"] .config-item, html[data-tema="oscuro"] .gf-card, html[data-tema="oscuro"] .inv-card, html[data-tema="oscuro"] .rec-card, html[data-tema="oscuro"] .pend-card, html[data-tema="oscuro"] #bill-total-bar > div:first-child, html[data-tema="oscuro"] .gf-resumen, html[data-tema="oscuro"] .dash-kpi { background: var(--oc-s1) !important; border-color: rgba(255, 255, 255, 0.084) !important; }
+html[data-tema="oscuro"] input:focus, html[data-tema="oscuro"] select:focus, html[data-tema="oscuro"] textarea:focus { border-color: rgba(255, 255, 255, 0.3) !important; }
+html[data-tema="oscuro"] .dash-balance-hero { background: #f3f4f6 !important; color: #0c0d10 !important; }
+html[data-tema="oscuro"] .dash-balance-hero svg[stroke="#fff"], html[data-tema="oscuro"] .dash-balance-hero svg[stroke="white"] { stroke: #0c0d10 !important; }
+html[data-tema="oscuro"] .bnav-plus { background: #f3f4f6 !important; color: #0c0d10 !important; }
+html[data-tema="oscuro"] .bnav-plus svg[stroke="#fff"], html[data-tema="oscuro"] .bnav-plus svg[stroke="white"] { stroke: #0c0d10 !important; }
+html[data-tema="oscuro"] .bnav-btn.active::after { background: #f3f4f6 !important; color: #0c0d10 !important; }
+html[data-tema="oscuro"] .qs-ico, html[data-tema="oscuro"] .drawer-item .di-icon, html[data-tema="oscuro"] .dk-ico, html[data-tema="oscuro"] .qs-green .qs-ico, html[data-tema="oscuro"] .qs-red .qs-ico, html[data-tema="oscuro"] .qs-blue .qs-ico, html[data-tema="oscuro"] .qs-violet .qs-ico, html[data-tema="oscuro"] .qs-amber .qs-ico, html[data-tema="oscuro"] .qs-slate .qs-ico, html[data-tema="oscuro"] .k-green .dk-ico, html[data-tema="oscuro"] .k-red .dk-ico, html[data-tema="oscuro"] .k-violet .dk-ico, html[data-tema="oscuro"] .k-blue .dk-ico, html[data-tema="oscuro"] .drawer-item[data-page] .di-icon { background: var(--oc-s2) !important; color: var(--oc-txt) !important; border: 1px solid rgba(255, 255, 255, 0.084) !important; }
+html[data-tema="oscuro"] .drawer-item.active { color: var(--oc-txt) !important; }
+html[data-tema="oscuro"] .drawer-item[data-page="__salir"] .di-icon { color: var(--red) !important; }
+html[data-tema="oscuro"] .k-green .dk-val { color: var(--green) !important; }
+html[data-tema="oscuro"] .k-red .dk-val { color: var(--red) !important; }
+html[data-tema="oscuro"] .dl-ico.in, html[data-tema="oscuro"] .dl-ico.out { background: var(--oc-s2) !important; }
+html[data-tema="oscuro"] .dl-ico.in { color: var(--green) !important; }
+html[data-tema="oscuro"] .dl-ico.out { color: var(--red) !important; }
+html[data-tema="oscuro"] .ah-btn-ingreso { background: var(--oc-s1) !important; color: var(--oc-txt) !important; border: 1px solid rgba(255, 255, 255, 0.196) !important; }
+html[data-tema="oscuro"] .ah-btn-gasto { background: #f3f4f6 !important; color: #0c0d10 !important; }
+html[data-tema="oscuro"] .ah-btn-gasto svg[stroke="#fff"], html[data-tema="oscuro"] .ah-btn-gasto svg[stroke="white"] { stroke: #0c0d10 !important; }
+@media (max-width: 768px) { html[data-tema="oscuro"] .data-table:not(.no-stack) tbody tr { border-bottom: 1px solid rgba(255, 255, 255, 0.084) !important; } }
+html[data-tema="oscuro"] .stat-card { color: var(--oc-txt) !important; }
+html[data-tema="oscuro"] .stat-card .stat-icon-box::before { background: var(--oc-s2) !important; }
+html[data-tema="oscuro"] .modal { background: var(--oc-s1) !important; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { html[data-tema="oscuro"] .app-header, html[data-tema="oscuro"] .bnav-glass, html[data-tema="oscuro"] .quick-sheet, html[data-tema="oscuro"] .bnav-more-drawer, html[data-tema="oscuro"] .toast { background: var(--oc-s1) !important; } }
+html[data-tema="oscuro"] .app-header, html[data-tema="oscuro"] .sidebar, html[data-tema="oscuro"] .bnav-glass, html[data-tema="oscuro"] .quick-sheet, html[data-tema="oscuro"] .bnav-more-drawer, html[data-tema="oscuro"] .toast, html[data-tema="oscuro"] .modal { background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] #fb-loading { background: var(--oc-s2) !important; }
+html[data-tema="oscuro"] .invt-estado { color: var(--oc-txt) !important; }
+html[data-tema="oscuro"] .invt-inv span { color: var(--oc-mut) !important; background: var(--oc-s2) !important; }
+@media (max-width: 1199px) { html[data-tema="oscuro"] .invc { background: var(--oc-s1) !important; border: 1px solid rgba(255, 255, 255, 0.098) !important; } }
+@media (max-width: 1199px) { html[data-tema="oscuro"] .invc-thumb { background: var(--oc-s2) !important; color: var(--oc-txt) !important; } }
+@media (max-width: 1199px) { html[data-tema="oscuro"] .invc-chev { color: var(--oc-suave) !important; } }
+@media (max-width: 1199px) { html[data-tema="oscuro"] .invc-nums { border-top: 1px solid rgba(255, 255, 255, 0.084) !important; border-bottom: 1px solid rgba(255, 255, 255, 0.084) !important; } }
+@media (max-width: 1199px) { html[data-tema="oscuro"] .invc-chips em { color: var(--oc-txt) !important; background: var(--oc-s2) !important; } }
+@media (max-width: 1199px) { html[data-tema="oscuro"] .invc-venta { background: #f3f4f6 !important; color: #0c0d10 !important; } }
+@media (max-width: 1199px) { html[data-tema="oscuro"] .invc-venta svg[stroke="#fff"], html[data-tema="oscuro"] .invc-venta svg[stroke="white"] { stroke: #0c0d10 !important; } }
+@media (hover: hover) { html[data-tema="oscuro"] .nav-btn:not(.active):hover { background: rgba(255, 255, 255, 0.065) !important; } }
+@media (hover: hover) { html[data-tema="oscuro"] .dl-row:hover { background: rgba(255, 255, 255, 0.039) !important; } }
+@media (hover: hover) { html[data-tema="oscuro"] .ah-icon-btn:hover, html[data-tema="oscuro"] .btn-ghost:hover { background: rgba(255, 255, 255, 0.065) !important; } }
+html[data-tema="oscuro"] #nav-loader span { background: #f3f4f6 !important; color: #0c0d10 !important; }
+html[data-tema="oscuro"] #nav-loader span svg[stroke="#fff"], html[data-tema="oscuro"] #nav-loader span svg[stroke="white"] { stroke: #0c0d10 !important; }
+@media (min-width: 769px) { html[data-tema="oscuro"] #dash-recent::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18) !important; } }
+html[data-tema="oscuro"] .data-table tbody tr:hover td, html[data-tema="oscuro"] #inv-tabla tbody tr:hover td, html[data-tema="oscuro"] #admusr-tabla tbody tr:hover td { background: var(--oc-s2) !important; }
+html[data-tema="oscuro"] .inv-kpi2 { background: var(--oc-s1) !important; border: 1px solid rgba(255, 255, 255, 0.084) !important; }
+html[data-tema="oscuro"] .inv-kpi2-ico { background: var(--oc-s2) !important; color: var(--oc-txt) !important; }
+@media (min-width: 769px) { html[data-tema="oscuro"] .inv-ventas-table td:nth-child(4) { color: var(--oc-txt) !important; } }
+html[data-tema="oscuro"] .vh-obs { color: var(--oc-txt) !important; }
+html[data-tema="oscuro"] .baja-resumen div { background: var(--oc-s2) !important; }
+html[data-tema="oscuro"] .baja-preview { color: var(--oc-txt) !important; }
+html[data-tema="oscuro"] .baja-motivo { background: var(--red-light) !important; color: var(--red) !important; }
+html[data-tema="oscuro"] .cfg-card { background: var(--oc-s1) !important; border: 1px solid rgba(255, 255, 255, 0.098) !important; }
+html[data-tema="oscuro"] .cfg-perfil-top { border-bottom: 1px solid rgba(255, 255, 255, 0.084) !important; }
+html[data-tema="oscuro"] .cfg-av { background: var(--oc-s2) !important; color: var(--oc-mut) !important; box-shadow: 0 0 0 4px var(--oc-s1), 0 0 0 5px rgba(17, 24, 39, .08) !important; }
+html[data-tema="oscuro"] .cfg-av-btn { background: #f3f4f6 !important; color: #0c0d10 !important; border: 2px solid var(--oc-borde) !important; }
+html[data-tema="oscuro"] .cfg-av-btn svg[stroke="#fff"], html[data-tema="oscuro"] .cfg-av-btn svg[stroke="white"] { stroke: #0c0d10 !important; }
+html[data-tema="oscuro"] .cfg-rol-chip { background: var(--oc-s2) !important; color: var(--oc-txt) !important; }
+html[data-tema="oscuro"] .cfg-accion:hover { background: var(--oc-s2) !important; }
+html[data-tema="oscuro"] .cfg-accion-ico { background: var(--oc-s2) !important; color: var(--oc-txt) !important; }
+html[data-tema="oscuro"] .cfg-chev { color: var(--oc-suave) !important; }
+html[data-tema="oscuro"] .cfg-accion:hover .cfg-chev { color: var(--oc-mut) !important; }
+html[data-tema="oscuro"] .cfg-ing-dia { color: var(--oc-suave) !important; }
+html[data-tema="oscuro"] .cfg-ing-dia b { color: var(--oc-txt) !important; }
+html[data-tema="oscuro"] .cfg-ing-fila:hover { background: var(--oc-s2) !important; }
+html[data-tema="oscuro"] .cfg-ing-ico { color: var(--oc-mut) !important; background: var(--oc-s2) !important; }
+html[data-tema="oscuro"] .cfg-ing-fila.actual .cfg-ing-ico { background: #f3f4f6 !important; color: #0c0d10 !important; }
+html[data-tema="oscuro"] .cfg-ing-fila.actual .cfg-ing-ico svg[stroke="#fff"], html[data-tema="oscuro"] .cfg-ing-fila.actual .cfg-ing-ico svg[stroke="white"] { stroke: #0c0d10 !important; }
+html[data-tema="oscuro"] .cfg-ing-fila.actual .cfg-ing-s { color: var(--green) !important; }
+html[data-tema="oscuro"] .cfg-ing-rel { background: var(--oc-s2) !important; color: var(--oc-txt) !important; }
+@media (min-width: 1000px) { html[data-tema="oscuro"] .cfg-ing-lista::-webkit-scrollbar-thumb { background: var(--oc-s2) !important; } }
+html[data-tema="oscuro"] .cfg-ing-chip { border: 1px solid rgba(255, 255, 255, 0.14) !important; background: var(--oc-s1) !important; color: var(--oc-mut) !important; }
+html[data-tema="oscuro"] .cfg-ing-chip:hover { background: var(--oc-s2) !important; }
+html[data-tema="oscuro"] .cfg-ing-chip.on { background: #f3f4f6 !important; color: #0c0d10 !important; border-color: #f3f4f6 !important; }
+html[data-tema="oscuro"] .cfg-ing-chip.on svg[stroke="#fff"], html[data-tema="oscuro"] .cfg-ing-chip.on svg[stroke="white"] { stroke: #0c0d10 !important; }
+html[data-tema="oscuro"] .cfg-ing-fecha { border: 1px solid rgba(255, 255, 255, 0.14) !important; color: var(--oc-txt) !important; background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] .cfg-ing-chip.on, html[data-tema="oscuro"] .cfg-ing-chip.on:hover { background: #f3f4f6 !important; color: #0c0d10 !important; border-color: #f3f4f6 !important; }
+html[data-tema="oscuro"] .cfg-ing-chip.on svg[stroke="#fff"], html[data-tema="oscuro"] .cfg-ing-chip.on svg[stroke="white"], html[data-tema="oscuro"] .cfg-ing-chip.on:hover svg[stroke="#fff"], html[data-tema="oscuro"] .cfg-ing-chip.on:hover svg[stroke="white"] { stroke: #0c0d10 !important; }
