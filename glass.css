@@ -1070,9 +1070,9 @@ button:not(:disabled):not(.nav-btn):not(.bnav-btn):not(.drawer-item):not(.qs-ite
 .tema-prev b { position: absolute; left: 36%; right: 10%; height: 9px; border-radius: 3px; }
 .tema-prev b:nth-of-type(1) { top: 12px; } .tema-prev b:nth-of-type(2) { top: 28px; right: 30%; }
 .tp-claro { background: #f4f4f5; border: 1px solid #e5e7eb; } .tp-claro i { background: #fff; } .tp-claro b { background: #d1d5db; }
-.tp-oscuro { background: #0c0d10; border: 1px solid #23262c; } .tp-oscuro i { background: #15171b; } .tp-oscuro b { background: #3a3e46; }
-.tp-sistema { background: linear-gradient(110deg, #f4f4f5 50%, #0c0d10 50%); border: 1px solid #c9ccd2; }
-.tp-sistema i { background: #fff; } .tp-sistema b { background: linear-gradient(110deg, #d1d5db 50%, #3a3e46 50%); }
+.tp-oscuro { background: #1e2024; border: 1px solid #34373d; } .tp-oscuro i { background: #282a2f; } .tp-oscuro b { background: #4a4e56; }
+.tp-sistema { background: linear-gradient(110deg, #f4f4f5 50%, #1e2024 50%); border: 1px solid #c9ccd2; }
+.tp-sistema i { background: #fff; } .tp-sistema b { background: linear-gradient(110deg, #d1d5db 50%, #4a4e56 50%); }
 html[data-tema="oscuro"] .tema-op { border-color: rgba(255, 255, 255, .12); }
 html[data-tema="oscuro"] .tema-op:hover { background: rgba(255, 255, 255, .04); }
 html[data-tema="oscuro"] .tema-op.on { border-color: #f3f4f6; }

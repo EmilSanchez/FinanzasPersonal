@@ -39,7 +39,7 @@
     var t = localStorage.getItem('fp_tema') || 'claro';
     var oscuro = t === 'oscuro' || (t === 'sistema' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.setAttribute('data-tema', oscuro ? 'oscuro' : 'claro');
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', oscuro ? '#0c0d10' : '#f4f4f5');
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', oscuro ? '#1e2024' : '#f4f4f5');
   } catch (e) {}
 })();
 </script>
