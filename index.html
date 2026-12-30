@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="glass.css">
 <link rel="stylesheet" href="dark-gen.css">
 <link rel="stylesheet" href="dark.css">
+<link rel="stylesheet" href="temporada.css">
 <script>
 /* Tema: se aplica antes de pintar para que no haya destello blanco.
    fp_tema = 'claro' | 'oscuro' | 'sistema' (por defecto: claro) */
@@ -1526,6 +1527,19 @@
                   <span class="tema-prev tp-sistema"><i></i><b></b><b></b></span><span>Automático</span></button>
               </div>
               <div class="cfg-accion-s" style="margin-top:10px;">Automático sigue el modo claro u oscuro de tu dispositivo.</div>
+              <!-- Decoración de temporada: solo aparece en épocas especiales -->
+              <div class="tp-ajustes" id="tp-ajustes" style="display:none;">
+                <div class="tp-fila">
+                  <div class="tp-fila-txt"><div class="tp-fila-t">Decoración de <span id="tp-nombre-temporada">temporada</span></div>
+                    <div class="tp-fila-s">Luces y detalles animados según la época del año</div></div>
+                  <label class="tp-switch"><input type="checkbox" id="tp-chk-deco" onchange="window.__temporada.setDeco(this.checked)" aria-label="Decoración de temporada"><span></span></label>
+                </div>
+                <div class="tp-fila">
+                  <div class="tp-fila-txt"><div class="tp-fila-t">Música de fondo</div>
+                    <div class="tp-fila-s">Suave y acorde a la época. Empieza cuando tocas la pantalla</div></div>
+                  <label class="tp-switch"><input type="checkbox" id="tp-chk-musica" onchange="window.__temporada.setMusica(this.checked)" aria-label="Música de temporada"><span></span></label>
+                </div>
+              </div>
             </div>
 
             <!-- Cierre automático de la sesión -->
@@ -2514,6 +2528,7 @@
 <div class="toast-container" id="toast-container"></div>
 
 <script src="script.js"></script>
+<script src="temporada.js" defer></script>
 <!-- Botones flotantes de acceso rápido -->
 <div id="fab-container" style="position:fixed;bottom:108px;right:20px;display:flex;flex-direction:column;gap:46px;z-index:200;">
   <!-- Ingreso (verde, flecha abajo) -->
