@@ -418,7 +418,7 @@ body::before { background: linear-gradient(180deg, #f7f7f8 0%, #efeff1 100%) !im
   var t = localStorage.getItem('fp_tema') || 'claro';
   var o = t === 'oscuro' || (t === 'sistema' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.setAttribute('data-tema', o ? 'oscuro' : 'claro');
-  var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', o ? '#0c0d10' : '#f4f4f5');
+  var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', o ? '#1e2024' : '#f4f4f5');
 } catch (e) {} })();
 </script>
 </head>

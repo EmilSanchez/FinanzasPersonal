@@ -7,15 +7,15 @@
    ════════════════════════════════════════════════════════════════ */
 html[data-tema="oscuro"] {
   color-scheme: dark;
-  --oc-bg:      #0c0d10;
-  --oc-s1:      #15171b;   /* tarjetas */
-  --oc-s2:      #1c1f24;   /* campos, filas resaltadas */
-  --oc-s3:      #252930;   /* hover */
-  --oc-borde:   rgba(255, 255, 255, .08);
-  --oc-borde2:  rgba(255, 255, 255, .14);
+  --oc-bg:      #1e2024;
+  --oc-s1:      #282a2f;   /* tarjetas */
+  --oc-s2:      #31343a;   /* campos, filas resaltadas */
+  --oc-s3:      #3b3e45;   /* hover */
+  --oc-borde:   rgba(255, 255, 255, .09);
+  --oc-borde2:  rgba(255, 255, 255, .15);
   --oc-txt:     #e8e9ec;
-  --oc-mut:     #9ba1ab;
-  --oc-suave:   #6b717c;
+  --oc-mut:     #a4a9b2;
+  --oc-suave:   #7a808a;
 
   --bg: var(--oc-bg); --bg2: var(--oc-s2); --bg3: var(--oc-s3);
   --card: var(--oc-s1); --white: var(--oc-s1);
@@ -30,7 +30,7 @@ html[data-tema="oscuro"] {
   --orange: #f0a060; --orange-light: rgba(240, 160, 96, .14);
   --teal: #4fc1b4; --teal-light: rgba(79, 193, 180, .13);
   --purple: #a990f5; --purple-light: rgba(169, 144, 245, .14);
-  --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .25);
   --shadow-md: 0 10px 30px rgba(0, 0, 0, .45);
   --glass-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 24px rgba(0, 0, 0, .25);
   background: var(--oc-bg) !important;
@@ -38,10 +38,10 @@ html[data-tema="oscuro"] {
 html[data-tema="oscuro"] body { background: var(--oc-bg) !important; color: var(--oc-txt); }
 html[data-tema="oscuro"] body::before { background: radial-gradient(70vmax 60vmax at 0% 0%, rgba(255, 255, 255, .035), transparent 60%), var(--oc-bg) !important; }
 
-/* Transición suave al cambiar de tema (solo durante el cambio) */
-html.tema-cambiando, html.tema-cambiando *, html.tema-cambiando *::before, html.tema-cambiando *::after {
-  transition: background-color .35s ease, border-color .35s ease, color .35s ease, fill .35s ease, stroke .35s ease, box-shadow .35s ease !important;
-}
+/* Cambio de tema: un círculo que se expande desde el botón (View Transitions).
+   Solo se anima una captura de la página, por eso es fluido. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; } ::view-transition-new(root) { z-index: 2; }
 
 /* ── Superficies ── */
 html[data-tema="oscuro"] :is(.section, .stat-card, .debt-card, .prestamo-card, .bill-card, .pass-card, .chart-card,
@@ -145,7 +145,7 @@ html[data-tema="oscuro"] .tema-ico-luna { display: none; }
 
 /* ── Tarjeta principal del inicio: superficie elevada, no invertida ── */
 html[data-tema="oscuro"] .dash-balance-hero {
-  background: linear-gradient(135deg, #1d2027 0%, #16181d 100%) !important; color: var(--oc-txt) !important;
+  background: linear-gradient(135deg, #34373d 0%, #2b2d32 100%) !important; color: var(--oc-txt) !important;
   border: 1px solid var(--oc-borde2) !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 20px 50px rgba(0, 0, 0, .35) !important;
 }
 html[data-tema="oscuro"] .dash-balance-hero * { color: inherit; }

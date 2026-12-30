@@ -11072,12 +11072,26 @@ async function guardarPinUsuario(id) {
    TEMA CLARO / OSCURO
    ============================================================ */
 function _temaEsOscuro(t) { return t === 'oscuro' || (t === 'sistema' && window.matchMedia('(prefers-color-scheme: dark)').matches); }
+// Último toque/clic: de ahí nace el círculo del cambio de tema
+let _temaOrigen = null;
+document.addEventListener('pointerdown', e => { _temaOrigen = { x: e.clientX, y: e.clientY }; }, { capture: true, passive: true });
 function aplicarTema(t, animar) {
   const html = document.documentElement;
-  if (animar) { html.classList.add('tema-cambiando'); clearTimeout(aplicarTema._t); aplicarTema._t = setTimeout(() => html.classList.remove('tema-cambiando'), 450); }
+  const yaOscuro = html.getAttribute('data-tema') === 'oscuro';
+  const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (animar && document.startViewTransition && !reducido && yaOscuro !== _temaEsOscuro(t)) {
+    const o = _temaOrigen || { x: innerWidth - 60, y: 40 };
+    const r = Math.hypot(Math.max(o.x, innerWidth - o.x), Math.max(o.y, innerHeight - o.y));
+    const vt = document.startViewTransition(() => aplicarTema(t, false));
+    vt.ready.then(() => html.animate(
+      { clipPath: [`circle(0px at ${o.x}px ${o.y}px)`, `circle(${r}px at ${o.x}px ${o.y}px)`] },
+      { duration: 620, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' }
+    )).catch(() => {});
+    return;
+  }
   const oscuro = _temaEsOscuro(t);
   html.setAttribute('data-tema', oscuro ? 'oscuro' : 'claro');
-  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', oscuro ? '#0c0d10' : '#f4f4f5');
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', oscuro ? '#1e2024' : '#f4f4f5');
   const btn = document.getElementById('btn-tema'); if (btn) btn.title = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
   document.querySelectorAll('.tema-txt').forEach(e => { e.textContent = oscuro ? 'Modo claro' : 'Modo oscuro'; });
   document.querySelectorAll('[data-tema-op]').forEach(b => { const on = b.dataset.temaOp === t; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
@@ -11086,5 +11100,5 @@ function aplicarTema(t, animar) {
 }
 function elegirTema(t) { localStorage.setItem('fp_tema', t); aplicarTema(t, true); }
 function alternarTema() { elegirTema(document.documentElement.getAttribute('data-tema') === 'oscuro' ? 'claro' : 'oscuro'); }
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if ((localStorage.getItem('fp_tema') || 'claro') === 'sistema') aplicarTema('sistema', true); });
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if ((localStorage.getItem('fp_tema') || 'claro') === 'sistema') aplicarTema('sistema', false); });
 document.addEventListener('DOMContentLoaded', () => aplicarTema(localStorage.getItem('fp_tema') || 'claro', false));
