@@ -176,3 +176,9 @@ html[data-tema="oscuro"] :is([style*="background:var(--accent)"], [style*="backg
 html[data-tema="oscuro"] [style*="background:#7f0000"] { background: #b4424a !important; }
 html[data-tema="oscuro"] .pin-btn.enter { color: #0c0d10 !important; }
 html[data-tema="oscuro"] .pin-dot.filled { box-shadow: 0 0 8px rgba(255, 255, 255, .25) !important; }
+
+/* ── Monto grande de los modales (ingreso / gasto): sin caja, como en modo claro ── */
+html[data-tema="oscuro"] input[style*="background:none"], html[data-tema="oscuro"] input[style*="background: none"],
+html[data-tema="oscuro"] #mg-monto, html[data-tema="oscuro"] #mi-monto {
+  background: transparent !important; border-color: transparent !important; box-shadow: none !important;
+}

@@ -273,7 +273,7 @@ function showSavingToast() {
   if (!c) return;
   const el = document.createElement('div');
   el.className = 'toast info toast-saving';
-  el.innerHTML = `<span class="toast-spinner"></span><span>Guardando...</span>`;
+  el.innerHTML = `<span class="toast-ico"><span class="toast-spinner"></span></span><span class="toast-txt">Guardando…</span>`;
   c.appendChild(el);
   _savingToastEl = el;
   _savingToastShownAt = Date.now();
@@ -290,13 +290,11 @@ function resolveSavingToast(ok = true, customMsg = null) {
   const espera = Math.max(0, 450 - transcurrido);
   setTimeout(() => {
     _savingToastEl = null;
-    el.className = `toast ${ok ? 'success' : 'error'}`;
-    const ico = ok ? '&#10003;' : '&#10007;';
-    el.innerHTML = `<span>${ico}</span><span>${customMsg || (ok ? 'Guardado' : 'Error al guardar')}</span>`;
-    setTimeout(() => {
-      el.style.animation = 'toastOut .3s ease forwards';
-      setTimeout(() => el.remove(), 300);
-    }, ok ? 1300 : 3000);
+    const c = el.parentNode;
+    // Si la acción ya mostró su propio aviso de éxito, "Guardando" se va sin repetir
+    const yaAvisado = ok && !customMsg && c && [...c.children].some(t => t !== el && !t._saliendo && t.classList.contains('success'));
+    el.remove();
+    if (!yaAvisado) toast(customMsg || (ok ? 'Guardado' : 'Error al guardar'), ok ? 'success' : 'error');
   }, espera);
 }
 
@@ -1414,17 +1412,50 @@ function deleteAll() {
 /* ============================================================
    TOAST
    ============================================================ */
+const _TOAST_ICO = {
+  success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  error:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  info:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="12" y1="11" x2="12" y2="17"/><circle cx="12" cy="7" r=".6" fill="currentColor"/></svg>'
+};
+// Aviso pequeño abajo a la derecha: ícono, texto y una barra que marca el tiempo
 function toast(msg, type = 'info') {
-  const c   = document.getElementById('toast-container');
-  const el  = document.createElement('div');
-  const ico = { success:'&#10003;', error:'&#10007;', info:'i' }[type] || 'i';
-  el.className = `toast ${type}`;
-  el.innerHTML = `<span>${ico}</span><span>${msg}</span>`;
+  const c = document.getElementById('toast-container');
+  if (!c) return;
+  if (!_TOAST_ICO[type]) type = 'info';
+  const texto = String(msg).replace(/<[^>]*>/g, '');
+  // El mismo aviso repetido se reinicia en vez de apilarse
+  const igual = [...c.children].find(t => !t._saliendo && t.dataset.msg === type + texto);
+  if (igual && igual._reiniciar) { igual._reiniciar(); return; }
+  const dur = type === 'error' ? 4200 : 2800;
+  const el = document.createElement('div');
+  el.className = `toast ${type}`; el.dataset.msg = type + texto;
+  el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  el.innerHTML = `<span class="toast-ico">${_TOAST_ICO[type]}</span><span class="toast-txt"></span><i class="toast-barra"></i>`;
+  el.querySelector('.toast-txt').textContent = texto;
+  el.style.setProperty('--dur', dur + 'ms');
+  const salir = () => {
+    if (el._saliendo) return; el._saliendo = true; clearTimeout(el._t);
+    const h = el.offsetHeight;
+    if (!el.animate) { el.remove(); return; }
+    const a = el.animate([
+      { opacity: 1, transform: 'none', height: h + 'px', marginTop: '0px' },
+      { opacity: 0, transform: 'translateX(28px)', height: h + 'px', marginTop: '0px', offset: .55 },
+      { opacity: 0, transform: 'translateX(28px)', height: '0px', marginTop: '-8px', paddingTop: '0px', paddingBottom: '0px' }
+    ], { duration: 400, easing: 'cubic-bezier(.4,0,.2,1)' });
+    a.onfinish = () => el.remove();
+  };
+  el._reiniciar = () => {
+    clearTimeout(el._t); el._t = setTimeout(salir, dur);
+    const b = el.querySelector('.toast-barra'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+  };
+  el.onclick = salir;
+  el.onmouseenter = () => { clearTimeout(el._t); el.classList.add('pausa'); };
+  el.onmouseleave = () => { el.classList.remove('pausa'); clearTimeout(el._t); el._t = setTimeout(salir, 1400); };
   c.appendChild(el);
-  setTimeout(() => {
-    el.style.animation = 'toastOut .3s ease forwards';
-    setTimeout(() => el.remove(), 300);
-  }, 3000);
+  // Máximo 4 a la vez: el más viejo se va
+  const vivos = [...c.children].filter(t => !t._saliendo);
+  if (vivos.length > 4) vivos[0].click();
+  el._t = setTimeout(salir, dur);
 }
 
 /* ============================================================
@@ -2795,6 +2826,7 @@ function renderDeudas() {
       </div>
     </div>`;
   }).join('');
+  acomodarTarjetas(container);
 }
 
 function toggleDeudaExpand(id) {
@@ -2803,7 +2835,84 @@ function toggleDeudaExpand(id) {
   if (!el) return;
   const open = el.style.display !== 'none';
   if (icon) { icon.style.transition = 'transform .28s cubic-bezier(.22,1,.36,1)'; icon.style.transform = open ? '' : 'rotate(180deg)'; }
-  animarDesplegable(el, !open);
+  const grid = el.closest('#deudas-lista, #prestamos-lista');
+  if (!grid || !el.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { animarDesplegable(el, !open); if (grid) acomodarTarjetas(grid); return; }
+  if (el._anim) { el._anim.cancel(); el._anim = null; }
+  if (!open) {
+    // Abrir: las demás tarjetas se reacomodan ya (a la izquierda, derecha o abajo)
+    // mientras el contenido se despliega
+    const antes = _posTarjetas(grid);
+    el.style.display = 'block'; el.style.overflow = 'hidden';
+    acomodarTarjetas(grid);
+    _animarTarjetas(grid, antes, el.closest('.debt-card'));
+    const h = el.scrollHeight;
+    el._anim = el.animate([{ height: '0px', opacity: 0 }, { height: h + 'px', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
+    el._anim.onfinish = () => { el.style.overflow = ''; el._anim = null; };
+  } else {
+    // Cerrar: el contenido se recoge y luego las demás suben a ocupar el espacio
+    el.style.overflow = 'hidden';
+    const h = el.scrollHeight;
+    el._anim = el.animate([{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: 240, easing: 'cubic-bezier(.4,0,1,1)' });
+    el._anim.onfinish = () => {
+      el._anim = null;
+      const antes = _posTarjetas(grid);
+      el.style.display = 'none'; el.style.overflow = '';
+      acomodarTarjetas(grid);
+      _animarTarjetas(grid, antes);
+    };
+  }
+}
+
+/* ── Tarjetas de deudas y préstamos en mosaico ──
+   Todas las cabeceras miden lo mismo y cada tarjeta ocupa en la cuadrícula
+   las filas que necesita. Así, al desplegar una, las de abajo suben a los
+   huecos libres de los lados en vez de quedar separadas por un espacio vacío. */
+const _FILA_MOSAICO = 4, _HUECO_MOSAICO = 14;
+function acomodarTarjetas(grid) {
+  if (!grid) return;
+  const tarjetas = [...grid.children].filter(c => c.classList.contains('debt-card'));
+  if (!tarjetas.length || !grid.offsetParent) { grid._pendiente = true; _vigilarMosaico(grid); return; }
+  grid._pendiente = false;
+  grid.classList.add('mosaico');
+  // 1) Misma altura para todas las cabeceras (la más alta manda)
+  const cabs = tarjetas.map(t => t.firstElementChild);
+  cabs.forEach(c => { c.style.minHeight = ''; });
+  const unaColumna = getComputedStyle(grid).gridTemplateColumns.split(' ').length <= 1;
+  const alto = Math.max(...cabs.map(c => c.offsetHeight));
+  cabs.forEach(c => { c.style.minHeight = alto + 'px'; c.style.boxSizing = 'border-box'; });
+  // 2) Cada tarjeta ocupa las filas que necesita
+  tarjetas.forEach(t => {
+    const h = t.getBoundingClientRect().height / (_escalaDe(t) || 1);
+    t.style.gridRowEnd = 'span ' + Math.max(1, Math.ceil((h + _HUECO_MOSAICO) / _FILA_MOSAICO));
+  });
+  grid._ancho = grid.clientWidth;
+  _vigilarMosaico(grid);
+}
+function _escalaDe(el) { const m = getComputedStyle(el).transform; if (!m || m === 'none') return 1; const v = m.match(/matrix\(([^,]+),([^,]+)/); return v ? Math.hypot(+v[1], +v[2]) : 1; }
+function _vigilarMosaico(grid) {
+  if (grid._ro || !window.ResizeObserver) return;
+  grid._ro = new ResizeObserver(() => {
+    // Se recalcula si cambió el ancho o si estaba oculto al pintarse
+    if (grid._pendiente || Math.abs(grid.clientWidth - (grid._ancho || 0)) > 1) requestAnimationFrame(() => acomodarTarjetas(grid));
+  });
+  grid._ro.observe(grid);
+}
+function _posTarjetas(grid) {
+  const m = new Map();
+  [...grid.children].forEach(c => { if (c.classList.contains('debt-card')) m.set(c, c.getBoundingClientRect()); });
+  return m;
+}
+function _animarTarjetas(grid, antes, excepto) {
+  antes.forEach((r0, el) => {
+    if (el === excepto || !el.isConnected) return;
+    const r1 = el.getBoundingClientRect();
+    const dx = r0.left - r1.left, dy = r0.top - r1.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    if (el._mov) el._mov.cancel();
+    el._mov = el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+      { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' });
+    el._mov.onfinish = () => { el._mov = null; };
+  });
 }
 
 // Abre o cierra un bloque deslizando su altura (suave, sin saltos)
@@ -3760,6 +3869,7 @@ function renderPrestamos() {
       </div>
     </div>`;
   }).join('');
+  acomodarTarjetas(container);
   populateBilleteraSelects();
 }
 
@@ -8299,6 +8409,7 @@ function openModalNuevoGasto() {
   }
   if (document.getElementById('mg-desc')) document.getElementById('mg-desc').value = '';
   if (document.getElementById('mg-4x1000-preview')) document.getElementById('mg-4x1000-preview').style.display = 'none';
+  if (document.getElementById('mg-sin-4x1000')) document.getElementById('mg-sin-4x1000').checked = false;
   if (document.getElementById('mg-saldo-info')) document.getElementById('mg-saldo-info').style.display = 'none';
 
   poblarBilleterasGasto();
@@ -8446,7 +8557,11 @@ function calcularPreview4x1000() {
   const bill = getBilleteras().find(b=>b.id===billId);
   if (bill?.cobra4x1000 && monto > 0) {
     const gmf = Math.round(monto * 0.004);
-    texto.textContent = `⚠️ Esta billetera cobra 4x1000. Se registrará ${fmt(gmf)} adicional como impuesto.`;
+    const sin = document.getElementById('mg-sin-4x1000')?.checked;
+    texto.textContent = sin
+      ? 'No se cobrará el 4x1000 en este gasto.'
+      : `Esta billetera cobra 4x1000: se registrará ${fmt(gmf)} adicional como impuesto.`;
+    preview.classList.toggle('sin', !!sin);
     preview.style.display = '';
   } else {
     preview.style.display = 'none';
@@ -9808,7 +9923,9 @@ async function saveGastoModal() {
   }
 
   const bill = getBilleteras().find(b => b.id === billeteraId);
-  const cobra4x1000 = bill?.cobra4x1000 || false;
+  // En un ajuste se puede marcar "No cobrar 4x1000"
+  const sin4x1000 = !!document.getElementById('mg-sin-4x1000')?.checked;
+  const cobra4x1000 = (bill?.cobra4x1000 || false) && !sin4x1000;
   const gmf = cobra4x1000 ? Math.round(monto * 0.004) : 0;
 
   // Convertir hora de input type=time (HH:MM, 24h) al formato interno de la app
@@ -9816,6 +9933,7 @@ async function saveGastoModal() {
 
   const _ts = Date.now();
   const _nuevoGasto = { id: uid(), fecha, hora, monto, desc, cat, billeteraId, ts: _ts };
+  if (sin4x1000 && bill?.cobra4x1000) _nuevoGasto.sin4x1000 = true;
   STATE.db.gastos.push(_nuevoGasto);
   window._lastMovId = _nuevoGasto.id;
   if (gmf > 0) {
@@ -10147,15 +10265,9 @@ function _animarReordenBilleteras(grid, antes) {
 }
 
 /* ── Acceso rápido: ingreso/gasto desde cualquier módulo ── */
-function openModalIngresoRapido() {
-  if (STATE.currentPage !== 'movimientos') navigate('movimientos');
-  setTimeout(() => openModalNuevoIngreso(), STATE.currentPage === 'movimientos' ? 0 : 350);
-}
-
-function openModalGastoRapido() {
-  if (STATE.currentPage !== 'movimientos') navigate('movimientos');
-  setTimeout(() => openModalNuevoGasto(), STATE.currentPage === 'movimientos' ? 0 : 350);
-}
+// Se abren encima del módulo actual: al guardar te quedas donde estabas
+function openModalIngresoRapido() { openModalNuevoIngreso(); }
+function openModalGastoRapido() { openModalNuevoGasto(); }
 
 function toggleBillOcultas() {
   const expanded = localStorage.getItem('bill_ocultas_expanded') === 'true';
