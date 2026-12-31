@@ -155,3 +155,8 @@ html[data-tema="oscuro"] .cfg-ing-chip.on svg[stroke="#fff"], html[data-tema="os
 html[data-tema="oscuro"] .cfg-ing-fecha { border: 1px solid rgba(255, 255, 255, 0.14) !important; color: var(--oc-txt) !important; background: var(--oc-s1) !important; }
 html[data-tema="oscuro"] .cfg-ing-chip.on, html[data-tema="oscuro"] .cfg-ing-chip.on:hover { background: #f3f4f6 !important; color: #0c0d10 !important; border-color: #f3f4f6 !important; }
 html[data-tema="oscuro"] .cfg-ing-chip.on svg[stroke="#fff"], html[data-tema="oscuro"] .cfg-ing-chip.on svg[stroke="white"], html[data-tema="oscuro"] .cfg-ing-chip.on:hover svg[stroke="#fff"], html[data-tema="oscuro"] .cfg-ing-chip.on:hover svg[stroke="white"] { stroke: #0c0d10 !important; }
+html[data-tema="oscuro"] .toast { border: 1px solid rgba(255, 255, 255, 0.112) !important; background: var(--oc-s1) !important; }
+html[data-tema="oscuro"] .toast-ico { background: var(--oc-s2) !important; color: var(--oc-txt) !important; }
+html[data-tema="oscuro"] .toast.success .toast-ico { background: var(--green-light) !important; color: var(--green) !important; }
+html[data-tema="oscuro"] .toast.error .toast-ico { background: var(--red-light) !important; color: var(--red) !important; }
+html[data-tema="oscuro"] .gmf-aviso.sin { background: rgba(255, 255, 255, 0.065) !important; }

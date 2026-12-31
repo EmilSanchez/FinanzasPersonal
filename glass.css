@@ -1076,3 +1076,57 @@ button:not(:disabled):not(.nav-btn):not(.bnav-btn):not(.drawer-item):not(.qs-ite
 html[data-tema="oscuro"] .tema-op { border-color: rgba(255, 255, 255, .12); }
 html[data-tema="oscuro"] .tema-op:hover { background: rgba(255, 255, 255, .04); }
 html[data-tema="oscuro"] .tema-op.on { border-color: #f3f4f6; }
+
+/* ── Avisos: pequeños, abajo a la derecha, con barra de tiempo ── */
+.toast-container { right: 20px !important; bottom: 20px !important; gap: 8px !important; align-items: flex-end; pointer-events: none; }
+.toast {
+  position: relative; overflow: hidden; pointer-events: auto;
+  display: flex !important; align-items: center; gap: 10px !important;
+  min-width: 0; max-width: 320px !important; padding: 9px 14px 9px 10px !important;
+  border-radius: 12px !important; border: 1px solid rgba(17, 24, 39, .08) !important; border-left-width: 1px !important;
+  background: rgba(255, 255, 255, .98) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: 0 10px 28px rgba(17, 24, 39, .12), 0 1px 3px rgba(17, 24, 39, .06) !important;
+  font-size: .82rem !important; font-weight: 500; color: var(--text) !important; line-height: 1.35;
+  animation: aniToast2 .42s cubic-bezier(.22, 1, .36, 1) both !important;
+}
+@keyframes aniToast2 { from { opacity: 0; transform: translateX(24px) scale(.97); } to { opacity: 1; transform: none; } }
+.toast-ico { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: #f3f4f6; color: #374151; }
+.toast-ico svg { width: 12px; height: 12px; }
+.toast.success .toast-ico { background: #dcfce7; color: #15803d; }
+.toast.error .toast-ico { background: #fee2e2; color: #b91c1c; }
+.toast-txt { min-width: 0; }
+.toast-barra { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; transform-origin: left; opacity: .5;
+  background: currentColor; animation: toastBarra var(--dur, 2800ms) linear forwards; }
+.toast.success .toast-barra { background: #15803d; } .toast.error .toast-barra { background: #b91c1c; }
+.toast.pausa .toast-barra { animation-play-state: paused; }
+@keyframes toastBarra { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.toast .toast-spinner { width: 12px; height: 12px; margin: 0; border-width: 2px; }
+@media (max-width: 768px) {
+  .toast-container { left: 14px !important; right: 14px !important; bottom: calc(108px + env(safe-area-inset-bottom, 0px)) !important; align-items: center; }
+}
+html[data-tema="oscuro"] .toast { background: #31343a !important; border-color: rgba(255, 255, 255, .1) !important; box-shadow: 0 12px 30px rgba(0, 0, 0, .4) !important; }
+html[data-tema="oscuro"] .toast-ico { background: rgba(255, 255, 255, .1); color: #e8e9ec; }
+html[data-tema="oscuro"] .toast.success .toast-ico { background: rgba(76, 195, 138, .16); color: #4cc38a; }
+html[data-tema="oscuro"] .toast.error .toast-ico { background: rgba(240, 122, 122, .16); color: #f07a7a; }
+html[data-tema="oscuro"] .toast.success .toast-barra { background: #4cc38a; } html[data-tema="oscuro"] .toast.error .toast-barra { background: #f07a7a; }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none !important; } .toast-barra { animation: none; } }
+
+/* ── Deudas y préstamos: mosaico (ver acomodarTarjetas en script.js) ── */
+#deudas-lista.mosaico, #prestamos-lista.mosaico {
+  display: grid !important; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)) !important;
+  grid-auto-rows: 4px; row-gap: 0 !important; column-gap: 14px !important; align-items: start;
+}
+#deudas-lista.mosaico > .debt-card, #prestamos-lista.mosaico > .debt-card { margin: 0 !important; }
+#deudas-lista.mosaico > .debt-card > div:first-child, #prestamos-lista.mosaico > .debt-card > div:first-child { align-items: center; }
+@media (max-width: 640px) { #deudas-lista.mosaico, #prestamos-lista.mosaico { grid-template-columns: 1fr !important; } }
+
+/* Aviso de 4x1000 en el modal de gasto, con opción de no cobrarlo */
+.gmf-aviso { margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: var(--yellow-light); display: flex; flex-direction: column; gap: 7px; transition: background-color .25s ease; }
+.gmf-texto { font-size: .78rem; color: var(--yellow); font-weight: 600; }
+.gmf-check { display: inline-flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 600; color: var(--text); user-select: none; }
+.gmf-check input { width: 16px; height: 16px; margin: 0; accent-color: #111827; }
+.gmf-check small { font-weight: 500; color: var(--muted); }
+.gmf-aviso.sin { background: rgba(17, 24, 39, .05); }
+.gmf-aviso.sin .gmf-texto { color: var(--muted); }
+html[data-tema="oscuro"] .gmf-aviso.sin { background: rgba(255, 255, 255, .05); }
+html[data-tema="oscuro"] .gmf-check input { accent-color: #f3f4f6; }
